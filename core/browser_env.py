@@ -91,7 +91,14 @@ class PlaywrightBrowserEnv(BrowserController):
             self._pw = sync_playwright().start()
             launch_kwargs: dict[str, Any] = {
                 "headless": self.headless,
-                "args": ["--no-sandbox", "--disable-gpu-sandbox", "--autoplay-policy=no-user-gesture-required"],
+                "args": [
+                    "--no-sandbox",
+                    "--disable-gpu-sandbox",
+                    "--use-gl=angle",
+                    "--use-angle=swiftshader",
+                    "--enable-webgl",
+                    "--autoplay-policy=no-user-gesture-required",
+                ],
             }
             if Path(self.executable_path).exists():
                 launch_kwargs["executable_path"] = self.executable_path

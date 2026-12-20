@@ -20,5 +20,9 @@ memory/ledger.db-wal
 memory/ledger.db-shm
 bench/results/demo_raw/.chrome_kiosk_profile/
 bench/results/demo_raw/*.mp4
+bench/results/demo_3d_raw/.chrome_kiosk_profile/
+bench/results/demo_3d_raw/*.mp4
+bench/results/demo_3d_160kb_raw/
 bench/results/demo_clips/*.webm
+.studio_profile/
 .env

@@ -1,0 +1,36 @@
+{
+  "project_id": "fps3d_local4b_160kb",
+  "mode": "local",
+  "model_used": "Qwen3.5-4B-Q4_K_M.gguf+Qwen3.5-4B-GGUF-lora-f16.gguf",
+  "workspace_dir": "/home/antigravity/shadowbox/workspaces/fps3d_local4b_160kb",
+  "passed_all_modules": false,
+  "completed_modules": 1,
+  "total_modules": 28,
+  "total_bytes": 3767,
+  "total_lines": 166,
+  "total_tokens_in": 1690,
+  "total_tokens_out": 1750,
+  "duration_ms": 457682,
+  "peak_ram_mb": 4940.6,
+  "bundle_path": null,
+  "bundle_bytes": 0,
+  "integration_score": null,
+  "integration_passed": null,
+  "integration_details": {},
+  "modules": [
+    {
+      "path": "styles/base.css",
+      "passed": true,
+      "bytes_written": 3767,
+      "lines": 166,
+      "attempts": 1,
+      "tokens_in": 1690,
+      "tokens_out": 1750,
+      "duration_ms": 457522,
+      "model_used": "Qwen3.5-4B-Q4_K_M.gguf+Qwen3.5-4B-GGUF-lora-f16.gguf",
+      "error": "",
+      "healed_from_errors": []
+    }
+  ],
+  "aborted_reason": "Reached max_modules_this_run=1; checkpoint saved for resume."
+}

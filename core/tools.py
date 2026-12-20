@@ -25,8 +25,10 @@ from memory.db import MemoryDB, enforce_word_cap
 class TaskExecutionState:
     domain: str = "general"
     require_visual_gate: bool = True
+    require_interactive_gate: bool = False
     static_check_passed: bool = False
     browser_opened: bool = False
+    browser_interactions: int = 0
     visual_verified: bool = False
     visual_non_blank: bool = False
     last_console_errors: int = 0
@@ -309,6 +311,8 @@ class ToolDispatcher:
             keys_or_xy=args.get("keys_or_xy"),
             hold_ms=int(args.get("hold_ms") or 0),
         )
+        if res.get("ok", True):
+            self.state.browser_interactions += 1
         self.state.last_console_errors = len(res.get("console_errors") or [])
         self.state.last_page_errors = len(res.get("page_errors") or [])
         return res
@@ -370,13 +374,18 @@ class ToolDispatcher:
         }
 
     def _tool_finish_task(self, args: dict[str, Any]) -> dict[str, Any]:
-        """Mandatory Quality Gate (Prompt 2.0 Section 5.3)."""
+        """Mandatory Quality Gate (Prompt 2.0 Section 5.3 + V1.0 Interactive Gate)."""
         reasons: list[str] = []
         if not self.state.static_check_passed:
             reasons.append("Static syntax/lint check (run_check) has not passed since the last edit.")
         if self.state.require_visual_gate:
             if not self.state.browser_opened:
                 reasons.append("UI/game task requires browser_open before finish_task (Law #1: Never Code Blind).")
+            if self.state.require_interactive_gate and self.state.browser_interactions < 1:
+                reasons.append(
+                    "UI/game task requires at least one live browser_interact check (click/type/keypress) "
+                    "verifying interactive controls work before finish_task."
+                )
             if not self.state.visual_verified:
                 reasons.append("UI/game task requires browser_screenshot visual confirmation before finish_task.")
             if self.state.visual_verified and not self.state.visual_non_blank:

@@ -1,0 +1,357 @@
+{
+  "project_id": "fps3d_teacher_160kb",
+  "mode": "teacher",
+  "model_used": "gemini-3.8-flash",
+  "workspace_dir": "/home/antigravity/shadowbox/workspaces/fps3d_teacher_160kb",
+  "passed_all_modules": true,
+  "completed_modules": 16,
+  "total_modules": 16,
+  "total_bytes": 332868,
+  "total_lines": 10947,
+  "total_tokens_in": 88405,
+  "total_tokens_out": 166835,
+  "duration_ms": 171093,
+  "peak_ram_mb": 59.5,
+  "bundle_path": "/home/antigravity/shadowbox/workspaces/fps3d_teacher_160kb/dist/voxel-arena-3d-bundle.html",
+  "bundle_bytes": 333007,
+  "integration_score": 1.0,
+  "integration_passed": true,
+  "integration_details": {
+    "task_id": "fps3d_teacher_160kb",
+    "passed": true,
+    "score": 1.0,
+    "checks": {
+      "static_syntax": {
+        "ok": true,
+        "js_files": [
+          "audio.js",
+          "bots.js",
+          "characters.js",
+          "combat.js",
+          "hud.js",
+          "input.js",
+          "maps.js",
+          "math3d.js",
+          "physics.js",
+          "renderer.js",
+          "textures.js",
+          "ui_and_game.js",
+          "weapons.js",
+          "world_builder.js"
+        ],
+        "external_cdn": false,
+        "errors": []
+      },
+      "webgl_canvas_active": {
+        "ok": true,
+        "webgl_contexts": 1,
+        "pixel_std": 53.74,
+        "distinct_color_buckets": 551,
+        "canvases": [
+          {
+            "id": "gl",
+            "w": 1280,
+            "h": 720,
+            "bw": 1280,
+            "bh": 720
+          },
+          {
+            "id": "hud",
+            "w": 1280,
+            "h": 720,
+            "bw": 1280,
+            "bh": 720
+          }
+        ]
+      },
+      "start_and_3d_scene": {
+        "ok": true,
+        "start_clicked": true,
+        "menu_to_game_diff": 0.2431
+      },
+      "camera_movement_3d": {
+        "ok": true,
+        "move_diff": 0.1705
+      },
+      "weapon_fire_and_swap": {
+        "ok": true,
+        "fire_diff": 0.0808,
+        "shots_changed": true,
+        "state_after": {
+          "mode": "playing",
+          "mapId": "courtyard",
+          "hp": 100,
+          "maxHp": 100,
+          "armor": 50,
+          "kills": 0,
+          "deaths": 0,
+          "bestKills": 0,
+          "ammo": 30,
+          "reserve": [],
+          "weaponIndex": 1,
+          "weaponName": "Pulse Rifle",
+          "shotsFired": 0,
+          "botsAlive": 5,
+          "timeLeft": 177
+        }
+      },
+      "bot_animation_and_hud": {
+        "ok": true,
+        "idle_anim_diff": 0.0763,
+        "hasHudCanvas": true,
+        "hasDomHud": false,
+        "bots": 5
+      },
+      "pause_and_restart": {
+        "ok": true,
+        "pause_ok": true,
+        "restart_ok": true
+      },
+      "local_storage_profile": {
+        "ok": true,
+        "keys": [
+          "voxel_arena_3d_profile_v1"
+        ]
+      },
+      "responsive_layout": {
+        "ok": true,
+        "desktop_overflow": 0,
+        "mobile_overflow": 0
+      },
+      "zero_runtime_errors": {
+        "ok": true,
+        "console_errors": [],
+        "page_errors": []
+      }
+    },
+    "clip_path": "/home/antigravity/shadowbox/bench/results/demo_clips/fps3d_teacher_160kb.webm",
+    "proof_screenshot": "/home/antigravity/shadowbox/bench/results/fps3d_teacher_160kb_proof.png"
+  },
+  "modules": [
+    {
+      "path": "styles.css",
+      "passed": true,
+      "bytes_written": 17733,
+      "lines": 989,
+      "attempts": 1,
+      "tokens_in": 2715,
+      "tokens_out": 7537,
+      "duration_ms": 28373,
+      "model_used": "gemini-helium",
+      "error": "",
+      "healed_from_errors": []
+    },
+    {
+      "path": "src/math3d.js",
+      "passed": true,
+      "bytes_written": 17626,
+      "lines": 650,
+      "attempts": 2,
+      "tokens_in": 6595,
+      "tokens_out": 15949,
+      "duration_ms": 134355,
+      "model_used": "gemini-helium",
+      "error": "",
+      "healed_from_errors": [
+        "Missing required symbols/contracts in src/math3d.js: ['window.FPS.Math3D']\nSyntax error in src/math3d.js:\n/home/antigravity/shadowbox/workspaces/fps3d_teacher_160kb/src/math3d.js:611\nSyntaxError: Unexpected end of input",
+        "Integration heal: Math3D.mat4LookAt did not handle array arguments for eye, center, and up vectors, causing NaN view matrices during camera transformation."
+      ]
+    },
+    {
+      "path": "src/textures.js",
+      "passed": true,
+      "bytes_written": 21457,
+      "lines": 655,
+      "attempts": 1,
+      "tokens_in": 2892,
+      "tokens_out": 9954,
+      "duration_ms": 52997,
+      "model_used": "gemini-helium",
+      "error": "",
+      "healed_from_errors": []
+    },
+    {
+      "path": "src/renderer.js",
+      "passed": true,
+      "bytes_written": 24533,
+      "lines": 766,
+      "attempts": 1,
+      "tokens_in": 3518,
+      "tokens_out": 9487,
+      "duration_ms": 73434,
+      "model_used": "gemini-helium",
+      "error": "",
+      "healed_from_errors": []
+    },
+    {
+      "path": "src/weapons.js",
+      "passed": true,
+      "bytes_written": 25632,
+      "lines": 858,
+      "attempts": 1,
+      "tokens_in": 3081,
+      "tokens_out": 12694,
+      "duration_ms": 44215,
+      "model_used": "gemini-helium",
+      "error": "",
+      "healed_from_errors": []
+    },
+    {
+      "path": "src/world_builder.js",
+      "passed": true,
+      "bytes_written": 16231,
+      "lines": 523,
+      "attempts": 1,
+      "tokens_in": 3675,
+      "tokens_out": 6599,
+      "duration_ms": 23404,
+      "model_used": "gemini-helium",
+      "error": "",
+      "healed_from_errors": []
+    },
+    {
+      "path": "src/maps.js",
+      "passed": true,
+      "bytes_written": 24729,
+      "lines": 667,
+      "attempts": 1,
+      "tokens_in": 3809,
+      "tokens_out": 12230,
+      "duration_ms": 53642,
+      "model_used": "gemini-helium",
+      "error": "",
+      "healed_from_errors": []
+    },
+    {
+      "path": "src/physics.js",
+      "passed": true,
+      "bytes_written": 17162,
+      "lines": 632,
+      "attempts": 1,
+      "tokens_in": 3450,
+      "tokens_out": 6528,
+      "duration_ms": 26128,
+      "model_used": "gemini-4-hydrogen",
+      "error": "",
+      "healed_from_errors": []
+    },
+    {
+      "path": "src/characters.js",
+      "passed": true,
+      "bytes_written": 20292,
+      "lines": 720,
+      "attempts": 2,
+      "tokens_in": 9000,
+      "tokens_out": 16666,
+      "duration_ms": 82809,
+      "model_used": "gemini-4-hydrogen",
+      "error": "",
+      "healed_from_errors": [
+        "Contract test failed for src/characters.js:\n/home/antigravity/shadowbox/workspaces/fps3d_teacher_160kb/src/characters.js:159\n    var root = Mat4.identity();\n                    ^\n\nTypeError: Cannot read properties of undefined (reading 'ide"
+      ]
+    },
+    {
+      "path": "src/audio.js",
+      "passed": true,
+      "bytes_written": 11827,
+      "lines": 350,
+      "attempts": 1,
+      "tokens_in": 2861,
+      "tokens_out": 4952,
+      "duration_ms": 18230,
+      "model_used": "gemini-4-hydrogen",
+      "error": "",
+      "healed_from_errors": []
+    },
+    {
+      "path": "src/combat.js",
+      "passed": true,
+      "bytes_written": 27677,
+      "lines": 926,
+      "attempts": 2,
+      "tokens_in": 11212,
+      "tokens_out": 21618,
+      "duration_ms": 159878,
+      "model_used": "gemini-4-hydrogen",
+      "error": "",
+      "healed_from_errors": [
+        "Missing required symbols/contracts in src/combat.js: ['window.FPS.Combat']"
+      ]
+    },
+    {
+      "path": "src/bots.js",
+      "passed": true,
+      "bytes_written": 15612,
+      "lines": 540,
+      "attempts": 2,
+      "tokens_in": 8909,
+      "tokens_out": 11726,
+      "duration_ms": 40514,
+      "model_used": "gemini-4-hydrogen",
+      "error": "",
+      "healed_from_errors": [
+        "Missing required symbols/contracts in src/bots.js: ['window.FPS.Bots']"
+      ]
+    },
+    {
+      "path": "src/hud.js",
+      "passed": true,
+      "bytes_written": 19868,
+      "lines": 551,
+      "attempts": 3,
+      "tokens_in": 3441,
+      "tokens_out": 7884,
+      "duration_ms": 355741,
+      "model_used": "gemini-4-hydrogen",
+      "error": "",
+      "healed_from_errors": [
+        "Contract test failed for src/hud.js:\n/home/antigravity/shadowbox/workspaces/fps3d_teacher_160kb/src/hud.js:47\n      _ctx.setTransform(_dpr, 0, 0, _dpr, 0, 0);\n           ^\n\nTypeError: _ctx.setTransform is not a function\n    at resize (/home",
+        "Inference error: The read operation timed out",
+        "Inference error: HTTP 503 (gemini-4-hydrogen): This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later."
+      ]
+    },
+    {
+      "path": "src/input.js",
+      "passed": true,
+      "bytes_written": 19550,
+      "lines": 661,
+      "attempts": 1,
+      "tokens_in": 2854,
+      "tokens_out": 5697,
+      "duration_ms": 30524,
+      "model_used": "gemini-3.8-flash",
+      "error": "",
+      "healed_from_errors": []
+    },
+    {
+      "path": "src/ui_and_game.js",
+      "passed": true,
+      "bytes_written": 44461,
+      "lines": 1240,
+      "attempts": 1,
+      "tokens_in": 6470,
+      "tokens_out": 14314,
+      "duration_ms": 94842,
+      "model_used": "gemini-3.8-flash",
+      "error": "",
+      "healed_from_errors": [
+        "Integration heal: In first-person mode, G.camPos was not updated with the active player camera position (camX, camY, camZ), preventing the oracle hook from detecting 3D camera movement.",
+        "Integration heal: In first-person mode, G.camPos is not updated with the player's camera position camX, camY, camZ, causing oracle camera position tracking to remain static during movement."
+      ]
+    },
+    {
+      "path": "index.html",
+      "passed": true,
+      "bytes_written": 8146,
+      "lines": 200,
+      "attempts": 1,
+      "tokens_in": 6556,
+      "tokens_out": 2351,
+      "duration_ms": 68165,
+      "model_used": "gemini-3.8-flash",
+      "error": "",
+      "healed_from_errors": []
+    }
+  ],
+  "aborted_reason": ""
+}

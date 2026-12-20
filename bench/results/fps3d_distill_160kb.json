@@ -1,0 +1,7 @@
+{
+  "skill_id": "webgl_3d_fps_modular_arch",
+  "experiences_added": 25,
+  "sft_dataset_path": "/home/antigravity/shadowbox/memory/exports/colab_orchestrator_fps3d_teacher_160kb_20261220_230453.jsonl",
+  "sft_rows": 16,
+  "template_files_copied": 0
+}

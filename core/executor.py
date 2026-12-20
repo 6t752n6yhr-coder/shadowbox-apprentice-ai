@@ -139,7 +139,7 @@ class ShadowboxExecutor:
         )
         state = TaskExecutionState(
             domain=domain,
-            require_visual_gate=(domain in {"html5-game", "web-app"}),
+            require_visual_gate=(domain in {"html5-game", "web-app", "webgl-3d-fps"}),
         )
         dispatcher = ToolDispatcher(
             sandbox=sandbox,

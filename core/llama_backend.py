@@ -226,3 +226,41 @@ class LlamaServerBackend(InferenceBackend):
             model_name=self.gguf_path.name,
             adapter_name=self.lora_path.name if self.lora_path else "none",
         )
+
+    def complete_text(
+        self,
+        messages: list[dict[str, Any]],
+        temperature: float = 0.2,
+        max_tokens: int = 3600,
+    ) -> InferenceResponse:
+        """Run free-form code/text completion without JSON string escaping overhead."""
+        payload: dict[str, Any] = {
+            "messages": messages,
+            "temperature": temperature,
+            "max_tokens": max_tokens,
+            "chat_template_kwargs": {"enable_thinking": False},
+        }
+        t0 = time.monotonic()
+        resp = self._client.post(f"{self.server_url}/v1/chat/completions", json=payload)
+        resp.raise_for_status()
+        dt_ms = int((time.monotonic() - t0) * 1000)
+        data = resp.json()
+        raw_text = data["choices"][0]["message"].get("content") or ""
+        usage = data.get("usage") or {}
+        tok_in = int(usage.get("prompt_tokens") or 0)
+        tok_out = int(usage.get("completion_tokens") or 0)
+        timings = data.get("timings") or {}
+        tps = float(timings.get("predicted_per_second") or 0.0)
+        if tps == 0.0 and dt_ms > 0 and tok_out > 0:
+            tps = round(tok_out / (dt_ms / 1000.0), 2)
+
+        return InferenceResponse(
+            raw_text=raw_text,
+            parsed_json=None,
+            tokens_in=tok_in,
+            tokens_out=tok_out,
+            duration_ms=dt_ms,
+            tokens_per_sec=round(tps, 2),
+            model_name=self.gguf_path.name,
+            adapter_name=self.lora_path.name if self.lora_path else "none",
+        )

@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Shadowbox Studio V1.0 — Apprentice AI</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%230ea5e9'/><text x='16' y='23' font-family='sans-serif' font-size='20' font-weight='800' text-anchor='middle' fill='%2306101d'>S</text></svg>" />
+  <link rel="stylesheet" href="/studio-static/styles.css" />
+</head>
+<body>
+  <div class="studio-shell">
+    <!-- SIDEBAR RAIL -->
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark">S</div>
+        <div>
+          <div class="brand-name">SHADOWBOX</div>
+          <div class="brand-sub">STUDIO V1.0 · APPRENTICE</div>
+        </div>
+      </div>
+
+      <nav class="nav-list" aria-label="Main navigation">
+        <button class="nav-item active" data-view="build"><span class="nav-icon">⚡</span><span>Build Studio</span></button>
+        <button class="nav-item" data-view="memory"><span class="nav-icon">🧠</span><span>Memory &amp; Skills</span><span id="nav-skills-cnt" class="nav-badge">0</span></button>
+        <button class="nav-item" data-view="teacher"><span class="nav-icon">🛰️</span><span>Observer &amp; Teacher</span></button>
+        <button class="nav-item" data-view="models"><span class="nav-icon">⚙️</span><span>Models &amp; Forge</span></button>
+        <button class="nav-item" data-view="benchmarks"><span class="nav-icon">📊</span><span>Benchmarks &amp; Health</span></button>
+      </nav>
+
+      <div class="ram-widget">
+        <div class="ram-head">
+          <span>CONSUMER RAM CEILING</span>
+          <span id="ram-pct">--%</span>
+        </div>
+        <div class="ram-bar"><div id="ram-fill" class="ram-fill"></div></div>
+        <div id="ram-detail" class="ram-sub">Measuring...</div>
+      </div>
+    </aside>
+
+    <!-- MAIN WORKSPACE -->
+    <div class="main-col">
+      <header class="topbar">
+        <div class="topbar-left">
+          <h1 id="view-title" class="view-title">Build Studio</h1>
+          <span id="engine-pill" class="pill pill-ok"><span id="engine-dot" class="dot"></span><span id="engine-label">Qwen3.5-4B + LoRA</span></span>
+          <span id="lock-pill" class="pill pill-ok">SHA-256 LOCK: 7/7</span>
+        </div>
+        <div class="topbar-right">
+          <a href="/mission-control" class="btn btn-sm btn-ghost" style="text-decoration:none">Mission Control</a>
+          <button id="btn-dream-top" class="btn btn-sm">Run Dream Mode</button>
+        </div>
+      </header>
+
+      <div class="views-wrap">
+        <!-- VIEW 1: BUILD STUDIO -->
+        <section id="view-build" class="view active">
+          <div class="card">
+            <div class="card-head">
+              <span class="card-title">Task Composer — Local Multimodal &amp; Long-Horizon 150+ KB Builder</span>
+              <span id="run-status-pill" class="pill">IDLE</span>
+            </div>
+            <div class="controls-row">
+              <select id="sel-mode" class="select" aria-label="Execution Mode">
+                <option value="orchestrate">Long-Horizon Multi-Module (150+ KB)</option>
+                <option value="single">Fast Single-Loop (Multimodal Vision)</option>
+              </select>
+              <select id="sel-engine" class="select" aria-label="Inference Engine">
+                <option value="local">Local Qwen3.5-4B + Forged LoRA</option>
+                <option value="teacher">Cloud Teacher (Gemini Helium / Hydrogen)</option>
+              </select>
+              <select id="sel-domain" class="select" aria-label="Domain">
+                <option value="webgl-3d-fps">webgl-3d-fps</option>
+                <option value="web-app">web-app</option>
+                <option value="html5-game">html5-game</option>
+                <option value="python-cli">python-cli</option>
+                <option value="general">general</option>
+              </select>
+              <button id="btn-launch-task" class="btn btn-primary" style="margin-left:auto">Run Build</button>
+            </div>
+            <textarea id="prompt-input" class="textarea" placeholder="Describe what Shadowbox should build (e.g., a 16-module 3D WebGL Voxel Arena Shooter, a multi-view SaaS analytics dashboard, or an offline game)..."></textarea>
+            <div class="preset-row">
+              <button class="chip" data-preset="fps3d">Preset: 160+ KB 3D Voxel Arena FPS</button>
+              <button class="chip" data-preset="saas">Preset: Multi-View SaaS Issue Tracker</button>
+              <button class="chip" data-preset="arcade">Preset: Neon Brick Breaker Game</button>
+            </div>
+          </div>
+
+          <div class="grid-studio">
+            <div class="card">
+              <div class="card-head">
+                <span class="card-title">Live Execution &amp; Module Telemetry (SSE)</span>
+                <button id="btn-clear-log" class="btn btn-sm btn-ghost">Clear</button>
+              </div>
+              <div id="live-timeline" class="timeline">
+                <div class="log-row"><div class="log-meta"><span>READY</span><span>local</span></div><div class="log-body">Shadowbox Studio V1.0 connected. Ready for local or orchestrated builds.</div></div>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-head">
+                <span class="card-title">Workspace Preview &amp; Vision Buffer</span>
+                <div style="display:flex;gap:6px">
+                  <select id="sel-workspace" class="select" style="width:auto;padding:4px 8px;font-size:12px" aria-label="Workspace Preview">
+                    <option value="">Select workspace...</option>
+                  </select>
+                  <button id="btn-toggle-vision" class="btn btn-sm btn-ghost">Vision Frame</button>
+                </div>
+              </div>
+              <div class="preview-box">
+                <iframe id="ws-iframe" class="hidden" title="Workspace Live Preview"></iframe>
+                <img id="ws-vision-img" class="hidden" alt="Latest Multimodal Vision Frame" />
+                <div id="ws-empty" class="preview-empty">Select any built workspace above or launch a new build to preview live WebGL/HTML output and multimodal screenshots.</div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- VIEW 2: MEMORY & SKILLS -->
+        <section id="view-memory" class="view">
+          <div class="card">
+            <div class="card-head">
+              <span class="card-title">Dual-Stream XSkill Memory Manager</span>
+              <div style="display:flex;gap:8px;align-items:center">
+                <input id="mem-search" class="input" style="width:240px;padding:6px 10px" placeholder="Filter skills or experiences..." />
+                <button id="btn-dream-mem" class="btn btn-primary btn-sm">Run Dream Mode</button>
+              </div>
+            </div>
+            <div class="grid-2">
+              <div>
+                <div class="card-title" style="margin-bottom:8px">Stream A — Procedural &amp; Architectural Skills (<span id="skills-total">0</span>)</div>
+                <div id="studio-skills-list" class="item-list"></div>
+              </div>
+              <div>
+                <div class="card-title" style="margin-bottom:8px">Stream B — Action Experiences ≤ 45 Words (<span id="exp-total">0</span>)</div>
+                <div id="studio-exp-list" class="item-list"></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- VIEW 3: OBSERVER & CLOUD TEACHER -->
+        <section id="view-teacher" class="view">
+          <div class="grid-2">
+            <div class="card">
+              <div class="card-head">
+                <span class="card-title">Cloud Teacher Configuration</span>
+                <span id="teacher-status" class="pill">Checking...</span>
+              </div>
+              <div class="form-grid">
+                <div class="field">
+                  <label for="cfg-provider">Provider</label>
+                  <select id="cfg-provider" class="select">
+                    <option value="gemini">Google AI Studio (Gemini)</option>
+                    <option value="openrouter">OpenRouter</option>
+                    <option value="groq">Groq</option>
+                    <option value="openai_compatible">OpenAI-Compatible</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="cfg-model">Frontier Model Slug</label>
+                  <input id="cfg-model" class="input" value="gemini-helium" />
+                </div>
+                <div class="field">
+                  <label for="cfg-fallback">Fallback Model</label>
+                  <input id="cfg-fallback" class="input" value="gemini-4-hydrogen" />
+                </div>
+                <div class="field">
+                  <label for="cfg-budget">Daily Budget Cap (USD)</label>
+                  <input id="cfg-budget" class="input" type="number" step="0.5" value="5.0" />
+                </div>
+              </div>
+              <div style="display:flex;gap:8px;margin-top:14px">
+                <button id="btn-test-teacher" class="btn btn-primary btn-sm">Test Live Connection</button>
+                <button id="btn-save-teacher" class="btn btn-sm">Save Teacher Config</button>
+              </div>
+              <pre id="teacher-test-out" style="margin-top:12px;font-family:var(--font-mono);font-size:11px;color:var(--text-1);background:var(--bg-0);padding:10px;border-radius:8px;overflow:auto;max-height:160px">Click "Test Live Connection" to verify Gemini Helium / Hydrogen models.</pre>
+            </div>
+
+            <div class="card">
+              <div class="card-head">
+                <span class="card-title">Zero-Friction Shadow Observer</span>
+                <span class="pill pill-accent">LOCAL PRIVACY SCRUBBER ON</span>
+              </div>
+              <p style="font-size:13px;color:var(--text-1);margin-bottom:12px">
+                Shadowbox silently observes successful sessions from your frontier IDEs (Claude Code, Codex, Antigravity) and distills reusable architectural contracts &amp; ≤45-word tactical rules during Dream Mode.
+              </p>
+              <div id="observer-stats" class="item-list" style="max-height:240px">
+                <div class="health-row"><span class="health-key">Claude Code PostToolUse Hook</span><span class="health-val">observer/hooks/claude_post_tool.py</span></div>
+                <div class="health-row"><span class="health-key">Git Workspace Commit Watcher</span><span class="health-val">observer/git_watcher.py</span></div>
+                <div class="health-row"><span class="health-key">PII &amp; Secret Redaction Gate</span><span class="health-val">core/scrubber.py (active)</span></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- VIEW 4: MODELS & LORA FORGE -->
+        <section id="view-models" class="view">
+          <div class="grid-2">
+            <div class="card">
+              <div class="card-head">
+                <span class="card-title">Local Multimodal Runtime</span>
+                <span id="model-live-pill" class="pill">Checking...</span>
+              </div>
+              <div id="model-info-list" class="item-list"></div>
+              <div style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap">
+                <select id="sel-lora-adapter" class="select" style="flex:1;min-width:200px" aria-label="LoRA Adapter">
+                  <option value="default">Active Forged LoRA (v1_harness)</option>
+                  <option value="">Base Model (No LoRA)</option>
+                </select>
+                <button id="btn-refresh-models" class="btn btn-sm">Refresh Hardware</button>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-head">
+                <span class="card-title">Colab LoRA Forge &amp; SFT Exports</span>
+                <span class="pill pill-accent">QLoRA r=16 → GGUF</span>
+              </div>
+              <p style="font-size:13px;color:var(--text-1);margin-bottom:12px">
+                Every verified multi-module build and Dream Mode pass exports clean ChatML SFT batches ready for one-click QLoRA fine-tuning on Google Colab L4/A100 GPUs.
+              </p>
+              <div id="exports-list" class="item-list" style="max-height:260px"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- VIEW 5: BENCHMARKS & SYSTEM HEALTH -->
+        <section id="view-benchmarks" class="view">
+          <div class="grid-3">
+            <div class="kpi-card">
+              <div class="kpi-label">Brick Breaker (Held-Out Task X)</div>
+              <div class="kpi-val">0.775 → 0.900</div>
+              <div class="kpi-delta">+16.1% Oracle · 2/2 Gate · 0px Mobile Overflow</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">Multi-View SaaS Web Transfer</div>
+              <div class="kpi-val">0.200 → 1.000</div>
+              <div class="kpi-delta">+400% · 10/10 Playwright Checks · 6 Steps</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">160+ KB 3D Voxel Arena FPS</div>
+              <div id="kpi-3d-val" class="kpi-val">0.100 → Live</div>
+              <div id="kpi-3d-sub" class="kpi-delta">16 Modules · Zero Monolith Templates</div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <span class="card-title">Cross-Platform System Health (Windows / macOS / Linux)</span>
+              <button id="btn-recheck-health" class="btn btn-sm">Re-run Doctor</button>
+            </div>
+            <div id="health-grid" class="grid-2"></div>
+          </div>
+        </section>
+      </div>
+    </div>
+  </div>
+  <script src="/studio-static/app.js"></script>
+</body>
+</html>

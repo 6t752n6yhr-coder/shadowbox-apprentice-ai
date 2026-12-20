@@ -691,30 +691,32 @@ class ContrastiveSkillCompiler:
 
     @staticmethod
     def _parameterize_line_pair(a: str, b: str) -> str | None:
-        """If two lines are structurally identical except for quoted literals, preserve the call and replace differing literals."""
-        if difflib.SequenceMatcher(None, a, b).ratio() < 0.62:
+        """If two lines share structural syntax except for quoted strings or numbers, preserve the call and parameterize differing literals."""
+        tok_re = re.compile(r"'[^']*'|\"[^\"]*\"|-?\d+(?:\.\d+)?")
+        skel_a = tok_re.sub("<VAL>", a)
+        skel_b = tok_re.sub("<VAL>", b)
+        if skel_a != skel_b or difflib.SequenceMatcher(None, a, b).ratio() < 0.40:
             return None
-        lit_re = re.compile(r"'[^']*'|\"[^\"]*\"")
-        skel_a = lit_re.sub("'<TASK_VALUE>'", a)
-        skel_b = lit_re.sub("'<TASK_VALUE>'", b)
-        if skel_a == skel_b:
-            # Keep literals that were identical in both lines; parameterize only those that differed
-            toks_a = lit_re.findall(a)
-            toks_b = lit_re.findall(b)
-            parts = lit_re.split(a)
-            out = [parts[0]]
-            for idx, (ta, tb) in enumerate(zip(toks_a, toks_b)):
-                out.append(ta if ta == tb else "'<TASK_VALUE>'")
-                out.append(parts[idx + 1])
-            return "".join(out)
-        return None
+        toks_a = tok_re.findall(a)
+        toks_b = tok_re.findall(b)
+        parts = tok_re.split(a)
+        out = [parts[0]]
+        for idx, (ta, tb) in enumerate(zip(toks_a, toks_b)):
+            if ta == tb:
+                out.append(ta)
+            elif ta.startswith(("'", '"')):
+                out.append("'<TASK_VALUE>'")
+            else:
+                out.append(ta)  # Keep numeric shape example (e.g. 0.14 or 100) so scale/units stay clear
+            out.append(parts[idx + 1])
+        return "".join(out)
 
     @classmethod
     def _extract_lcs_blueprint(cls, rel_path: str, versions: list[str], max_chars: int = 1650) -> str:
         """Compute 2-pass invariant intersection across >=2 observed app files.
 
         Pass 1 preserves identical lines across sessions; Pass 2 preserves identical API calls whose
-        only difference is a quoted string literal (replacing differing literals with '<TASK_VALUE>').
+        only difference is quoted strings or numbers (replacing differing strings with '<TASK_VALUE>').
         """
         if len(versions) < 2:
             return ""
@@ -786,10 +788,10 @@ class ContrastiveSkillCompiler:
                 shared_templates[rel_path] = versions[-1]
             else:
                 app_specific_names.add(rel_path)
-                if avg_sim >= 0.45:
-                    bp = self._extract_lcs_blueprint(rel_path, versions, max_chars=4600)
-                    if bp and bp.count("\n") >= 4:
-                        invariant_blueprints[rel_path] = bp
+                bp = self._extract_lcs_blueprint(rel_path, versions, max_chars=4600)
+                real_lines = [ln for ln in bp.splitlines() if ln.strip() and "task-specific" not in ln.lower()]
+                if len(real_lines) >= 4:
+                    invariant_blueprints[rel_path] = bp
 
         # Capture <link> / <script> lines from observed HTML files when index.html is not already scaffolded
         if "index.html" not in shared_templates:

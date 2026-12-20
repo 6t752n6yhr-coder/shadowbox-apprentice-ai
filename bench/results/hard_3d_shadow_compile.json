@@ -1,0 +1,47 @@
+{
+  "stage": "hard_3d_shadow_and_compile",
+  "shadow_tasks": [
+    {
+      "task_id": "shadow_3d_rooftop_duel",
+      "oracle_score": 1.0,
+      "passed": true,
+      "observer_queue_id": 32,
+      "clip_path": "/home/antigravity/shadowbox/bench/results/demo_clips/shadow_3d_rooftop_duel.webm",
+      "proof_screenshot": "/home/antigravity/shadowbox/bench/results/shadow_3d_rooftop_duel_proof.png"
+    },
+    {
+      "task_id": "shadow_3d_cyber_bunker",
+      "oracle_score": 1.0,
+      "passed": true,
+      "observer_queue_id": 33,
+      "clip_path": "/home/antigravity/shadowbox/bench/results/demo_clips/shadow_3d_cyber_bunker.webm",
+      "proof_screenshot": "/home/antigravity/shadowbox/bench/results/shadow_3d_cyber_bunker_proof.png"
+    }
+  ],
+  "dream_mode": {
+    "duration_ms": 958,
+    "observations_processed": 2,
+    "skills_compiled": [
+      "webgl-3d-fps-kit"
+    ],
+    "skills_rejected": [],
+    "experiences_added": 0,
+    "training_traces_added": 7,
+    "gc": {
+      "skills_updated": 3,
+      "skills_demoted": [],
+      "skills_archived": [],
+      "skills_rolled_back": [],
+      "experiences_pruned": 0,
+      "experiences_deduped": 0,
+      "queue_rows_shredded": 2,
+      "memory_disk_mb": 3.463,
+      "under_disk_cap": true
+    },
+    "export": {
+      "exported": 7,
+      "file": "/home/antigravity/shadowbox/memory/exports/colab_batch_20261220_205419.jsonl",
+      "latest": "/home/antigravity/shadowbox/memory/exports/latest_train.jsonl"
+    }
+  }
+}

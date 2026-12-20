@@ -1,0 +1,93 @@
+{
+  "stage": "hard_3d_cold",
+  "task_id": "hard_3d_cold",
+  "adapter": "Qwen3.5-4B-GGUF-lora-f16.gguf",
+  "passed": false,
+  "oracle_score": 0.3,
+  "passed_gate": false,
+  "steps": 8,
+  "tokens_in": 13585,
+  "tokens_out": 4026,
+  "visual_frames_used": 0,
+  "duration_ms": 1349334,
+  "peak_ram_mb": 6582.2,
+  "files_changed": [
+    "index.html",
+    "game.js"
+  ],
+  "checks": {
+    "static_syntax": {
+      "ok": true,
+      "js_files": [
+        "game.js"
+      ],
+      "external_cdn": false,
+      "errors": []
+    },
+    "webgl_canvas_active": {
+      "ok": false,
+      "webgl_contexts": 0,
+      "pixel_std": 11.94,
+      "distinct_color_buckets": 96,
+      "canvases": [
+        {
+          "id": "gl",
+          "w": 300,
+          "h": 150,
+          "bw": 300,
+          "bh": 150
+        },
+        {
+          "id": "hud",
+          "w": 300,
+          "h": 150,
+          "bw": 300,
+          "bh": 150
+        }
+      ]
+    },
+    "start_and_3d_scene": {
+      "ok": false,
+      "start_clicked": true,
+      "menu_to_game_diff": 0.0001
+    },
+    "camera_movement_3d": {
+      "ok": false,
+      "move_diff": 0.0002
+    },
+    "weapon_fire_and_swap": {
+      "ok": false,
+      "fire_diff": 0.0002,
+      "shots_changed": false,
+      "state_after": null
+    },
+    "bot_animation_and_hud": {
+      "ok": false,
+      "idle_anim_diff": 0.0,
+      "hasHudCanvas": false,
+      "hasDomHud": true,
+      "bots": 0
+    },
+    "pause_and_restart": {
+      "ok": false,
+      "pause_ok": false,
+      "restart_ok": false
+    },
+    "local_storage_profile": {
+      "ok": false,
+      "keys": []
+    },
+    "responsive_layout": {
+      "ok": true,
+      "desktop_overflow": 0,
+      "mobile_overflow": 0
+    },
+    "zero_runtime_errors": {
+      "ok": true,
+      "console_errors": [],
+      "page_errors": []
+    }
+  },
+  "clip_path": "/home/antigravity/shadowbox/bench/results/demo_clips/hard_3d_cold.webm",
+  "proof_screenshot": "/home/antigravity/shadowbox/bench/results/hard_3d_cold_proof.png"
+}

@@ -123,8 +123,19 @@ def create_app(config_path: str | Path | None = None) -> FastAPI:
     app.mount("/static", StaticFiles(directory=str(dashboard_dir)), name="static")
     app.mount("/workspaces", StaticFiles(directory=str(workspaces_dir), html=True), name="workspaces")
 
+    from core.studio_api import mount_studio_v1
+
+    mount_studio_v1(app, state, cfg)
+
     @app.get("/", response_class=HTMLResponse)
     def index() -> HTMLResponse:
+        studio_idx = REPO_ROOT / "studio" / "index.html"
+        if studio_idx.exists():
+            return HTMLResponse(studio_idx.read_text(encoding="utf-8"))
+        return HTMLResponse((dashboard_dir / "index.html").read_text(encoding="utf-8"))
+
+    @app.get("/mission-control", response_class=HTMLResponse)
+    def mission_control_index() -> HTMLResponse:
         return HTMLResponse((dashboard_dir / "index.html").read_text(encoding="utf-8"))
 
     @app.get("/api/status")

@@ -15,7 +15,7 @@ model:
   lora_path: models/adapters/v1_harness/lora_gguf/Qwen3.5-4B-GGUF-lora-f16.gguf
   llama_server_bin: /home/antigravity/tools/llama.cpp/llama-server
   llama_server_url: http://127.0.0.1:8081
-  ctx_size: 8192
+  ctx_size: 6144
   threads: 4
   kv_cache_type_k: q8_0
   kv_cache_type_v: q8_0
@@ -23,8 +23,8 @@ model:
   cache_reuse: 256
   reasoning: "off"
   temperature: 0.2
-  max_tokens: 1800
-  request_timeout_s: 420
+  max_tokens: 4200
+  request_timeout_s: 1200
 
 visual_buffer:
   max_active_images: 2
@@ -60,6 +60,7 @@ executor:
   require_visual_check_for_domains:
     - html5-game
     - web-app
+    - webgl-3d-fps
 
 memory:
   db_path: memory/ledger.db
@@ -81,11 +82,12 @@ memory:
 teacher:
   # Supported providers: gemini (Google AI Studio), openrouter, groq, openai_compatible
   provider: gemini
-  model: gemini-2.5-pro
+  model: gemini-helium
+  fallback_model: gemini-4-hydrogen
   api_key_env: GEMINI_API_KEY
   base_url: ""
   daily_budget_usd: 5.0
-  max_tokens: 4096
+  max_tokens: 16384
 
 recorder:
   display: ":97"
