@@ -1,0 +1,72 @@
+{
+  "stage": "hard_web_cold",
+  "task_id": "hard_web_cold",
+  "timed_out_at_600s": true,
+  "passed": false,
+  "oracle_score": 0.2,
+  "checks": {
+    "static_syntax": {
+      "ok": true,
+      "js_files": [
+        "app.js"
+      ],
+      "external_cdn": false,
+      "errors": []
+    },
+    "multi_view_nav": {
+      "ok": false,
+      "views_found": [
+        "board",
+        "analytics",
+        "settings"
+      ],
+      "distinct_visible_panels": 0
+    },
+    "crud_create_and_render": {
+      "ok": false,
+      "initial_count": 0,
+      "after_count": 0,
+      "error": "Locator.click: Timeout 3000ms exceeded.\nCall log:\n  - waiting for locator(\"#new-item-btn, [data-action='new-item']\").first\n"
+    },
+    "search_and_filter": {
+      "ok": false,
+      "error": "Locator.fill: Timeout 3000ms exceeded.\nCall log:\n  - waiting for locator(\"#search-input\").first\n"
+    },
+    "status_transition": {
+      "ok": false,
+      "error": "Locator.inner_text: Timeout 30000ms exceeded.\nCall log:\n  - waiting for locator(\"[data-item-id], .item-card, .issue-card\").first\n"
+    },
+    "analytics_chart": {
+      "ok": false,
+      "svgShapes": 0,
+      "canvases": []
+    },
+    "theme_toggle": {
+      "ok": false,
+      "dark_default_lum": 20.37,
+      "error": "Locator.click: Timeout 3000ms exceeded.\nCall log:\n  - waiting for locator(\"#theme-toggle\").first\n"
+    },
+    "persistence_reload": {
+      "ok": false,
+      "ls_keys": [],
+      "item_survived_reload": false
+    },
+    "responsive_mobile": {
+      "ok": true,
+      "overflow": 0,
+      "scrollWidth": 390,
+      "innerWidth": 390
+    },
+    "zero_runtime_errors": {
+      "ok": false,
+      "console_errors": [],
+      "page_errors": [
+        "Cannot read properties of null (reading 'addEventListener')",
+        "Cannot read properties of null (reading 'addEventListener')"
+      ]
+    }
+  },
+  "clip_path": "/home/antigravity/shadowbox/bench/results/demo_clips/hard_web_cold.webm",
+  "desktop_screenshot": "/home/antigravity/shadowbox/bench/results/hard_web_cold_desktop.png",
+  "mobile_screenshot": "/home/antigravity/shadowbox/bench/results/hard_web_cold_mobile.png"
+}

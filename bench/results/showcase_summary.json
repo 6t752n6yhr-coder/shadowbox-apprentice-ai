@@ -1,0 +1,11 @@
+{
+  "backbone": "Qwen3.5-4B-Q4_K_M.gguf",
+  "lora_adapter": "Qwen3.5-4B-GGUF-lora-f16.gguf",
+  "lock_intact": true,
+  "act1_cold": "1/2 (avg oracle=0.775)",
+  "act4_learned": "1/2 (avg oracle=0.900)",
+  "retention_pass_rate": 0.0,
+  "peak_ram_gb": 11.24,
+  "report": "/home/antigravity/shadowbox/bench/results/BENCHMARK_REPORT.md",
+  "video": "/home/antigravity/shadowbox/bench/results/demo_raw/full_uncut_demo.mp4"
+}

@@ -1,0 +1,24 @@
+{
+  "act": "act3b_distill_and_train",
+  "mode": "colab_package_dry_run",
+  "schema_validation": {
+    "ok": true,
+    "rows": 7,
+    "valid_assistant_turns": 42,
+    "errors": []
+  },
+  "anchor_validation": {
+    "ok": true,
+    "rows": 4,
+    "valid_assistant_turns": 20,
+    "errors": []
+  },
+  "training_summary": {
+    "total_examples": 16,
+    "domain_examples": 6,
+    "self_distill_examples": 7,
+    "redi_negative_pairs": 3,
+    "golden_anchors_mixed": 4
+  },
+  "colab_notebook": "/home/antigravity/shadowbox/colab/train_on_colab.ipynb"
+}

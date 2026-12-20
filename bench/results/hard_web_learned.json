@@ -1,0 +1,93 @@
+{
+  "stage": "hard_web_learned",
+  "task_id": "hard_web_learned",
+  "adapter": "Qwen3.5-4B-GGUF-lora-f16.gguf",
+  "loaded_skills": [
+    "web-app-kit"
+  ],
+  "passed": true,
+  "oracle_score": 1.0,
+  "passed_gate": true,
+  "steps": 6,
+  "tokens_in": 21598,
+  "tokens_out": 1582,
+  "avg_tps": 5.62,
+  "visual_frames_used": 1,
+  "duration_ms": 414844,
+  "peak_ram_mb": 12660.8,
+  "files_changed": [
+    "app.js"
+  ],
+  "checks": {
+    "static_syntax": {
+      "ok": true,
+      "js_files": [
+        "app-core.js",
+        "app.js"
+      ],
+      "external_cdn": false,
+      "errors": []
+    },
+    "multi_view_nav": {
+      "ok": true,
+      "views_found": [
+        "board",
+        "analytics",
+        "settings"
+      ],
+      "distinct_visible_panels": 3
+    },
+    "crud_create_and_render": {
+      "ok": true,
+      "initial_count": 4,
+      "after_count": 5,
+      "error": ""
+    },
+    "search_and_filter": {
+      "ok": true,
+      "before": 5,
+      "filtered": 1,
+      "restored": 5
+    },
+    "status_transition": {
+      "ok": true,
+      "changed": true,
+      "before": "Fix OAuth token refresh race\nBug\nTodo\nAdvance\nDelete",
+      "after": "Fix OAuth token refresh race\nBug\nIn Progress\nAdvance\nDelete"
+    },
+    "analytics_chart": {
+      "ok": true,
+      "svgShapes": 3,
+      "canvases": []
+    },
+    "theme_toggle": {
+      "ok": true,
+      "dark_default_lum": 21.83,
+      "lum_after": 245.92,
+      "bg_before": "rgb(7, 11, 20)",
+      "bg_after": "rgb(241, 245, 249)"
+    },
+    "persistence_reload": {
+      "ok": true,
+      "ls_keys": [
+        "sprint_issues",
+        "theme::sprint_theme"
+      ],
+      "item_survived_reload": true
+    },
+    "responsive_mobile": {
+      "ok": true,
+      "overflow": 0,
+      "scrollWidth": 390,
+      "innerWidth": 390
+    },
+    "zero_runtime_errors": {
+      "ok": true,
+      "console_errors": [],
+      "page_errors": []
+    }
+  },
+  "clip_path": "/home/antigravity/shadowbox/bench/results/demo_clips/hard_web_learned.webm",
+  "desktop_screenshot": "/home/antigravity/shadowbox/bench/results/hard_web_learned_desktop.png",
+  "mobile_screenshot": "/home/antigravity/shadowbox/bench/results/hard_web_learned_mobile.png"
+}

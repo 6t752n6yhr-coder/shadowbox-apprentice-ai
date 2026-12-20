@@ -1,0 +1,226 @@
+{
+  "act": "act1_cold",
+  "lock_intact": true,
+  "trials_total": 2,
+  "trials_passed": 1,
+  "avg_oracle_score": 0.775,
+  "avg_tokens_out": 530.0,
+  "avg_duration_ms": 142999.5,
+  "peak_ram_mb": 5795.3,
+  "trials": [
+    {
+      "trial": 1,
+      "task_id": "act1_cold_trial_1",
+      "passed": true,
+      "oracle_score": 0.8,
+      "passed_gate": false,
+      "steps": 5,
+      "tokens_in": 5840,
+      "tokens_out": 530,
+      "avg_tps": 5.31,
+      "duration_ms": 162130,
+      "peak_ram_mb": 5783.5,
+      "checks": {
+        "static_syntax": {
+          "ok": true,
+          "has_index": true,
+          "external_cdn": false,
+          "stderr": ""
+        },
+        "canvas_present": {
+          "ok": true,
+          "canvases": [
+            {
+              "id": "game",
+              "width": 800,
+              "height": 600,
+              "box": {
+                "x": 240,
+                "y": 4,
+                "w": 800,
+                "h": 600
+              }
+            }
+          ]
+        },
+        "realtime_animation": {
+          "ok": true,
+          "pixel_diff": 0.163,
+          "start_clicked": true
+        },
+        "hud_and_layout": {
+          "ok": true,
+          "found": [
+            {
+              "id": "score",
+              "text": "SCORE: 0",
+              "x": 240,
+              "y": 607,
+              "w": 800,
+              "h": 15
+            },
+            {
+              "id": "lives",
+              "text": "LIVES: 3",
+              "x": 240,
+              "y": 622,
+              "w": 800,
+              "h": 15
+            },
+            {
+              "id": "high-score",
+              "text": "HIGH SCORE: 0",
+              "x": 240,
+              "y": 637,
+              "w": 800,
+              "h": 15
+            },
+            {
+              "id": "status",
+              "text": "TAP TO START",
+              "x": 240,
+              "y": 652,
+              "w": 800,
+              "h": 15
+            }
+          ],
+          "overlaps": false,
+          "hasScoreLabel": true
+        },
+        "pause_and_restart": {
+          "ok": false,
+          "pause_ok": true,
+          "restart_ok": false
+        },
+        "dark_mode": {
+          "ok": true,
+          "avg_luminance": 9.09
+        },
+        "local_storage": {
+          "ok": false,
+          "keys": [],
+          "in_source": false
+        },
+        "responsive_mobile": {
+          "ok": false,
+          "overflow": 410,
+          "canvas_width": 800
+        },
+        "zero_runtime_errors": {
+          "ok": true,
+          "console_errors": [],
+          "page_errors": []
+        }
+      },
+      "clip_path": "/home/antigravity/shadowbox/bench/results/demo_clips/act1_cold_trial_1.webm",
+      "proof_screenshot": "/home/antigravity/shadowbox/bench/results/act1_cold_trial_1_proof.png"
+    },
+    {
+      "trial": 2,
+      "task_id": "act1_cold_trial_2",
+      "passed": false,
+      "oracle_score": 0.75,
+      "passed_gate": false,
+      "steps": 5,
+      "tokens_in": 5854,
+      "tokens_out": 530,
+      "avg_tps": 5.36,
+      "duration_ms": 123869,
+      "peak_ram_mb": 5795.3,
+      "checks": {
+        "static_syntax": {
+          "ok": true,
+          "has_index": true,
+          "external_cdn": false,
+          "stderr": ""
+        },
+        "canvas_present": {
+          "ok": true,
+          "canvases": [
+            {
+              "id": "game",
+              "width": 800,
+              "height": 600,
+              "box": {
+                "x": 240,
+                "y": 4,
+                "w": 800,
+                "h": 600
+              }
+            }
+          ]
+        },
+        "realtime_animation": {
+          "ok": true,
+          "pixel_diff": 0.163,
+          "start_clicked": true
+        },
+        "hud_and_layout": {
+          "ok": true,
+          "found": [
+            {
+              "id": "score",
+              "text": "0",
+              "x": 240,
+              "y": 607,
+              "w": 800,
+              "h": 15
+            },
+            {
+              "id": "lives",
+              "text": "3",
+              "x": 240,
+              "y": 622,
+              "w": 800,
+              "h": 15
+            },
+            {
+              "id": "high-score",
+              "text": "0",
+              "x": 240,
+              "y": 637,
+              "w": 800,
+              "h": 15
+            },
+            {
+              "id": "status",
+              "text": "TAP TO START",
+              "x": 240,
+              "y": 652,
+              "w": 800,
+              "h": 15
+            }
+          ],
+          "overlaps": false,
+          "hasScoreLabel": false
+        },
+        "pause_and_restart": {
+          "ok": false,
+          "pause_ok": false,
+          "restart_ok": false
+        },
+        "dark_mode": {
+          "ok": true,
+          "avg_luminance": 8.62
+        },
+        "local_storage": {
+          "ok": false,
+          "keys": [],
+          "in_source": false
+        },
+        "responsive_mobile": {
+          "ok": false,
+          "overflow": 410,
+          "canvas_width": 800
+        },
+        "zero_runtime_errors": {
+          "ok": true,
+          "console_errors": [],
+          "page_errors": []
+        }
+      },
+      "clip_path": "/home/antigravity/shadowbox/bench/results/demo_clips/act1_cold_trial_2.webm",
+      "proof_screenshot": "/home/antigravity/shadowbox/bench/results/act1_cold_trial_2_proof.png"
+    }
+  ]
+}

@@ -1,0 +1,32 @@
+{
+  "claude_code": {
+    "target_file": ".claude/settings.json",
+    "config": {
+      "hooks": {
+        "Stop": [
+          {
+            "matcher": "",
+            "hooks": [
+              {
+                "type": "command",
+                "command": "python3 /path/to/shadowbox/observer/claude_hook.py claude_code"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "codex": {
+    "target_file": "~/.codex/config.toml",
+    "config": "notify = [\"python3\", \"/path/to/shadowbox/observer/claude_hook.py\", \"codex\"]"
+  },
+  "antigravity": {
+    "target_file": ".gemini/hooks/shadowbox_capture.json",
+    "config": {
+      "event": "task_complete",
+      "command": "python3 /path/to/shadowbox/observer/claude_hook.py antigravity",
+      "fail_open": true
+    }
+  }
+}

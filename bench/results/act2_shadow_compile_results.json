@@ -1,0 +1,52 @@
+{
+  "act": "act2_shadow_and_compile",
+  "shadow_tasks": [
+    {
+      "task_id": "shadow_a_space_dodger",
+      "oracle_score": 1.0,
+      "passed": true,
+      "observer_queue_id": 1,
+      "clip_path": "/home/antigravity/shadowbox/bench/results/demo_clips/shadow_a_space_dodger.webm"
+    },
+    {
+      "task_id": "shadow_b_arena_shooter",
+      "oracle_score": 1.0,
+      "passed": true,
+      "observer_queue_id": 2,
+      "clip_path": "/home/antigravity/shadowbox/bench/results/demo_clips/shadow_b_arena_shooter.webm"
+    },
+    {
+      "task_id": "shadow_c_neon_snake",
+      "oracle_score": 1.0,
+      "passed": true,
+      "observer_queue_id": 3,
+      "clip_path": "/home/antigravity/shadowbox/bench/results/demo_clips/shadow_c_neon_snake.webm"
+    }
+  ],
+  "dream_mode": {
+    "duration_ms": 497,
+    "observations_processed": 3,
+    "skills_compiled": [
+      "canvas-arcade-engine"
+    ],
+    "skills_rejected": [],
+    "experiences_added": 5,
+    "training_traces_added": 7,
+    "gc": {
+      "skills_updated": 1,
+      "skills_demoted": [],
+      "skills_archived": [],
+      "skills_rolled_back": [],
+      "experiences_pruned": 0,
+      "experiences_deduped": 0,
+      "queue_rows_shredded": 3,
+      "memory_disk_mb": 0.218,
+      "under_disk_cap": true
+    },
+    "export": {
+      "exported": 7,
+      "file": "/home/antigravity/shadowbox/memory/exports/colab_batch_20261220_153538.jsonl",
+      "latest": "/home/antigravity/shadowbox/memory/exports/latest_train.jsonl"
+    }
+  }
+}

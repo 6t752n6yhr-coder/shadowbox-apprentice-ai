@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SHADOWBOX // Apprentice AI v2.0 — Mission Control</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <div class="shell">
+    <!-- TOP PROOF BAR (Filmed directly at 1280x720) -->
+    <header class="proof-bar">
+      <div class="brand">
+        <span class="pulse-dot"></span>
+        <span class="brand-title">SHADOWBOX</span>
+        <span class="brand-sub">APPRENTICE AI v2.0</span>
+      </div>
+      <div class="proof-pills">
+        <span id="act-badge" class="pill pill-act">READY</span>
+        <span id="model-badge" class="pill pill-model">Qwen3.5-4B-Q4_K_M + mmproj</span>
+        <span id="lora-badge" class="pill pill-lora">base</span>
+        <span id="ram-badge" class="pill pill-ok">RAM: -- MB</span>
+        <span id="lock-badge" class="pill pill-ok">SHA-256 LOCK: VERIFYING</span>
+        <span id="utc-clock" class="clock">--:--:-- UTC</span>
+      </div>
+    </header>
+
+    <!-- MAIN SPLIT WORKSPACE -->
+    <main class="grid">
+      <!-- LEFT PANE: LIVE SSE TELEMETRY + DUAL-STREAM MEMORY -->
+      <section class="panel left-pane">
+        <div class="panel-header">
+          <div class="tabs">
+            <button class="tab active" data-tab="stream">LIVE TELEMETRY</button>
+            <button class="tab" data-tab="skills">SKILLS (<span id="cnt-skills">0</span>)</button>
+            <button class="tab" data-tab="experiences">EXPERIENCES (<span id="cnt-exp">0</span>)</button>
+          </div>
+          <button id="idle-btn" class="btn-dream" title="Trigger Dream Mode (Contrastive Compile + Security Gate + GC)">Run Dream Mode</button>
+        </div>
+
+        <div id="tab-stream" class="tab-body active">
+          <div id="event-stream" class="stream"></div>
+        </div>
+
+        <div id="tab-skills" class="tab-body">
+          <div id="skills-list" class="cards"></div>
+        </div>
+
+        <div id="tab-experiences" class="tab-body">
+          <div id="exp-list" class="cards"></div>
+        </div>
+      </section>
+
+      <!-- RIGHT PANE: LIVE RENDERED VIEWPORT + BEFORE/AFTER BENCHMARK CHARTS -->
+      <section class="right-col">
+        <div class="panel preview-panel">
+          <div class="panel-header">
+            <span class="panel-title">ISOLATED WORKSPACE &amp; MULTIMODAL VISION FEED</span>
+            <span id="preview-meta" class="meta-tag">waiting for render</span>
+          </div>
+          <div class="preview-stage">
+            <iframe id="live-iframe" class="preview-frame hidden" title="Live Workspace Render"></iframe>
+            <img id="live-shot" class="preview-shot hidden" alt="Latest Playwright Visual Frame" />
+            <div id="preview-empty" class="preview-empty">
+              <div class="empty-icon">◈</div>
+              <div>Live rendered HTML5 Canvas workspace or Playwright visual buffer frame appears here.</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel metrics-panel">
+          <div class="panel-header">
+            <span class="panel-title">BEFORE vs AFTER TRANSFER BENCHMARK (HELD-OUT TASK X)</span>
+            <span id="counts-meta" class="meta-tag">tasks: 0 · traces: 0</span>
+          </div>
+          <div class="metrics-grid">
+            <div class="chart-box">
+              <div class="chart-label">Oracle Score &amp; Pass Rate (Cold vs Learned)</div>
+              <svg id="pass-chart" viewBox="0 0 320 115" class="chart-svg"></svg>
+            </div>
+            <div class="chart-box">
+              <div class="chart-label">Efficiency &amp; Retention Summary</div>
+              <div id="bench-kpis" class="kpi-list">
+                <div class="kpi"><span>Cold Baseline</span><strong id="kpi-cold">--</strong></div>
+                <div class="kpi"><span>Learned Rematch</span><strong id="kpi-learned">--</strong></div>
+                <div class="kpi"><span>Retention Gate</span><strong id="kpi-retain">--</strong></div>
+                <div class="kpi"><span>Peak Memory</span><strong id="kpi-ram">--</strong></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+  <script src="/static/app.js"></script>
+</body>
+</html>

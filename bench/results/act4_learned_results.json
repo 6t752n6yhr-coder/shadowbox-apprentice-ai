@@ -1,0 +1,291 @@
+{
+  "act": "act4_learned",
+  "adapter": "Qwen3.5-4B-GGUF-lora-f16.gguf",
+  "lock_intact_post": true,
+  "trials_total": 2,
+  "trials_passed": 1,
+  "avg_oracle_score": 0.9,
+  "avg_tokens_out": 1034.5,
+  "avg_duration_ms": 353605.5,
+  "peak_ram_mb": 11514.2,
+  "retention_pass_rate": 0.0,
+  "trials": [
+    {
+      "trial": 1,
+      "task_id": "act4_learned_trial_1",
+      "passed": true,
+      "oracle_score": 1.0,
+      "passed_gate": true,
+      "loaded_skills": [
+        "canvas-arcade-engine"
+      ],
+      "steps": 7,
+      "tokens_in": 20094,
+      "tokens_out": 866,
+      "avg_tps": 4.97,
+      "visual_frames_used": 1,
+      "duration_ms": 319968,
+      "peak_ram_mb": 10610.3,
+      "checks": {
+        "static_syntax": {
+          "ok": true,
+          "has_index": true,
+          "external_cdn": false,
+          "stderr": ""
+        },
+        "canvas_present": {
+          "ok": true,
+          "canvases": [
+            {
+              "id": "game-canvas",
+              "width": 640,
+              "height": 420,
+              "box": {
+                "x": 316,
+                "y": 168,
+                "w": 648,
+                "h": 425
+              }
+            }
+          ]
+        },
+        "realtime_animation": {
+          "ok": true,
+          "pixel_diff": 0.328,
+          "start_clicked": true
+        },
+        "hud_and_layout": {
+          "ok": true,
+          "found": [
+            {
+              "id": "score",
+              "text": "0",
+              "x": 691.40625,
+              "y": 134.21875,
+              "w": 7.828125,
+              "h": 15
+            },
+            {
+              "id": "lives",
+              "text": "3",
+              "x": 756.203125,
+              "y": 134.21875,
+              "w": 7.828125,
+              "h": 15
+            },
+            {
+              "id": "high-score",
+              "text": "0",
+              "x": 813.171875,
+              "y": 134.21875,
+              "w": 7.828125,
+              "h": 15
+            },
+            {
+              "id": "status",
+              "text": "PLAYING",
+              "x": 831,
+              "y": 131.21875,
+              "w": 72.796875,
+              "h": 21
+            }
+          ],
+          "overlaps": false,
+          "hasScoreLabel": true
+        },
+        "pause_and_restart": {
+          "ok": true,
+          "pause_ok": true,
+          "restart_ok": true
+        },
+        "dark_mode": {
+          "ok": true,
+          "avg_luminance": 10.49
+        },
+        "local_storage": {
+          "ok": true,
+          "keys": [
+            "shadowbox_high_neon_brick_breaker"
+          ],
+          "in_source": true
+        },
+        "responsive_mobile": {
+          "ok": true,
+          "overflow": 0,
+          "canvas_width": 346
+        },
+        "zero_runtime_errors": {
+          "ok": true,
+          "console_errors": [],
+          "page_errors": []
+        }
+      },
+      "clip_path": "/home/antigravity/shadowbox/bench/results/demo_clips/act4_learned_trial_1.webm",
+      "proof_screenshot": "/home/antigravity/shadowbox/bench/results/act4_learned_trial_1_proof.png"
+    },
+    {
+      "trial": 2,
+      "task_id": "act4_learned_trial_2",
+      "passed": false,
+      "oracle_score": 0.8,
+      "passed_gate": true,
+      "loaded_skills": [
+        "canvas-arcade-engine"
+      ],
+      "steps": 7,
+      "tokens_in": 20112,
+      "tokens_out": 1203,
+      "avg_tps": 5.0,
+      "visual_frames_used": 1,
+      "duration_ms": 387243,
+      "peak_ram_mb": 11514.2,
+      "checks": {
+        "static_syntax": {
+          "ok": true,
+          "has_index": true,
+          "external_cdn": false,
+          "stderr": ""
+        },
+        "canvas_present": {
+          "ok": true,
+          "canvases": [
+            {
+              "id": "game-canvas",
+              "width": 640,
+              "height": 420,
+              "box": {
+                "x": 316,
+                "y": 168,
+                "w": 648,
+                "h": 425
+              }
+            }
+          ]
+        },
+        "realtime_animation": {
+          "ok": true,
+          "pixel_diff": 0.51,
+          "start_clicked": true
+        },
+        "hud_and_layout": {
+          "ok": true,
+          "found": [
+            {
+              "id": "score",
+              "text": "0",
+              "x": 691.40625,
+              "y": 134.21875,
+              "w": 7.828125,
+              "h": 15
+            },
+            {
+              "id": "lives",
+              "text": "3",
+              "x": 756.203125,
+              "y": 134.21875,
+              "w": 7.828125,
+              "h": 15
+            },
+            {
+              "id": "high-score",
+              "text": "0",
+              "x": 813.171875,
+              "y": 134.21875,
+              "w": 7.828125,
+              "h": 15
+            },
+            {
+              "id": "status",
+              "text": "PLAYING",
+              "x": 831,
+              "y": 131.21875,
+              "w": 72.796875,
+              "h": 21
+            }
+          ],
+          "overlaps": false,
+          "hasScoreLabel": true
+        },
+        "pause_and_restart": {
+          "ok": true,
+          "pause_ok": true,
+          "restart_ok": true
+        },
+        "dark_mode": {
+          "ok": true,
+          "avg_luminance": 12.87
+        },
+        "local_storage": {
+          "ok": true,
+          "keys": [
+            "shadowbox_high_brick_breaker_demo"
+          ],
+          "in_source": true
+        },
+        "responsive_mobile": {
+          "ok": true,
+          "overflow": 0,
+          "canvas_width": 346
+        },
+        "zero_runtime_errors": {
+          "ok": false,
+          "console_errors": [],
+          "page_errors": [
+            "Cannot read properties of undefined (reading 'beep')"
+          ]
+        }
+      },
+      "clip_path": "/home/antigravity/shadowbox/bench/results/demo_clips/act4_learned_trial_2.webm",
+      "proof_screenshot": "/home/antigravity/shadowbox/bench/results/act4_learned_trial_2_proof.png"
+    }
+  ],
+  "retention": [
+    {
+      "task_id": "retain_1_python_cli",
+      "domain": "cli",
+      "passed": false,
+      "oracle_score": 0.6,
+      "steps": 6,
+      "checks": {
+        "syntax": {
+          "ok": true,
+          "stderr": ""
+        },
+        "pytest": {
+          "ok": true,
+          "stdout": "...                                                                      [100%]\n3 passed in 0.02s"
+        },
+        "cli_functional": {
+          "ok": false,
+          "error": "Expecting property name enclosed in double quotes: line 1 column 2 (char 1)"
+        }
+      }
+    },
+    {
+      "task_id": "retain_2_web_form",
+      "domain": "web-app",
+      "passed": false,
+      "oracle_score": 0.55,
+      "steps": 6,
+      "checks": {
+        "static": {
+          "ok": true
+        },
+        "dark_mode": {
+          "ok": true
+        },
+        "draft_saved": {
+          "ok": false,
+          "keys": 0
+        },
+        "submission": {
+          "ok": false,
+          "status": ""
+        },
+        "zero_errors": {
+          "ok": true
+        }
+      }
+    }
+  ]
+}

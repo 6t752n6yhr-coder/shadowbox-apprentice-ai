@@ -1,0 +1,98 @@
+# Shadowbox (Apprentice AI v2.0) Configuration
+app:
+  name: shadowbox
+  codename: Apprentice
+  host: 127.0.0.1
+  port: 8000
+  data_dir: memory
+  workspaces_dir: workspaces
+  artifacts_dir: bench/results
+
+model:
+  backbone: Qwen3.5-4B
+  gguf_path: models/Qwen3.5-4B-Q4_K_M.gguf
+  mmproj_path: models/mmproj-F16.gguf
+  lora_path: models/adapters/v1_harness/lora_gguf/Qwen3.5-4B-GGUF-lora-f16.gguf
+  llama_server_bin: /home/antigravity/tools/llama.cpp/llama-server
+  llama_server_url: http://127.0.0.1:8081
+  ctx_size: 8192
+  threads: 4
+  kv_cache_type_k: q8_0
+  kv_cache_type_v: q8_0
+  flash_attn: "on"
+  cache_reuse: 256
+  reasoning: "off"
+  temperature: 0.2
+  max_tokens: 1800
+  request_timeout_s: 420
+
+visual_buffer:
+  max_active_images: 2
+  max_width: 1024
+  max_height: 576
+  jpeg_quality: 80
+
+browser:
+  executable_path: /usr/bin/google-chrome
+  headless: true
+  default_viewport:
+    width: 1280
+    height: 720
+  mobile_viewport:
+    width: 390
+    height: 844
+
+sandbox:
+  command_timeout_s: 30
+  max_output_chars: 2400
+  allowlisted_commands:
+    - ruff
+    - python
+    - python3
+    - pytest
+    - node
+    - npm
+
+executor:
+  max_steps: 18
+  max_local_retries_before_help: 2
+  best_of_n: 1
+  require_visual_check_for_domains:
+    - html5-game
+    - web-app
+
+memory:
+  db_path: memory/ledger.db
+  skills_dir: memory/skills
+  exports_dir: memory/exports
+  disk_cap_mb: 500
+  router_top_k: 5
+  max_experience_words: 45
+  decay:
+    success_weight: 0.55
+    recency_weight: 0.25
+    usage_weight: 0.20
+    recency_lambda: 0.015
+    active_threshold: 0.45
+    demote_threshold: 0.25
+    prune_min_failures: 3
+    prune_max_success_rate: 0.40
+
+teacher:
+  # Supported providers: gemini (Google AI Studio), openrouter, groq, openai_compatible
+  provider: gemini
+  model: gemini-2.5-pro
+  api_key_env: GEMINI_API_KEY
+  base_url: ""
+  daily_budget_usd: 5.0
+  max_tokens: 4096
+
+recorder:
+  display: ":97"
+  width: 1280
+  height: 720
+  framerate: 15
+  crf: 26
+  segment_seconds: 600
+  output_dir: bench/results/demo_raw
+  clips_dir: bench/results/demo_clips
