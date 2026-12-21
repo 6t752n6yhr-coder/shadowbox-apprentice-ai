@@ -749,7 +749,11 @@ class LongHorizonOrchestrator:
         exact_hint = ""
         m_line = re.search(rf"{re.escape(Path(module.path).name)}:(\d+)", error_msg)
         if not m_line:
-            m_line = re.search(r":(\d+)", error_msg)
+            m_any = re.search(r"([A-Za-z0-9_.-]+\.js):(\d+)", error_msg)
+            if m_any and m_any.group(1) != "contract_test.js":
+                m_line = re.search(rf"{re.escape(m_any.group(1))}:(\d+)", error_msg)
+            elif not m_any:
+                m_line = re.search(r":(\d+)", error_msg)
         if m_line:
             ln = max(0, min(len(lines) - 1, int(m_line.group(1)) - 1))
             lo = max(0, ln - 22)
@@ -913,12 +917,15 @@ class LongHorizonOrchestrator:
             tail_preview = "\n".join(current_code.rstrip().splitlines()[-18:])
             ob, cb = clean_prefix.count("{"), clean_prefix.count("}")
             op, cp = clean_prefix.count("("), clean_prefix.count(")")
+            net_b, net_p = ob - cb, op - cp
             prompt = (
                 f"TARGET FILE: `{module.path}`\n"
                 f"The file is complete ({cur_bytes} bytes) EXCEPT Node.js reports `SyntaxError: Unexpected end of input`.\n"
-                f"DELIMITER COUNTS: '{{'={ob}, '}}'={cb} (net open braces: {ob - cb}), '('={op}, ')'={cp} (net open parens: {op - cp}).\n"
+                f"DELIMITER COUNTS: '{{'={ob}, '}}'={cb} (net open braces: {net_b}), '('={op}, ')'={cp} (net open parens: {net_p}).\n"
                 f"FINAL LINES:\n```js\n{tail_preview}\n```\n\n"
-                "Output ONLY the missing closing line(s) (for example `})();` or `});` or `}`) needed to balance the open block(s) at the very end of the file.\n"
+                "Output ONLY the exact missing closing line(s) needed to close the open outer block at the very end of the file:\n"
+                "- If net open braces == 1 and net open parens == 1 -> output `})();` (or `});` if not immediately invoked).\n"
+                "- If net open braces == 1 and net open parens == 0 -> output `}`.\n"
                 "Do NOT repeat any existing lines. Return ONLY the closing token(s) inside one code block."
             )
             max_tok = 160
