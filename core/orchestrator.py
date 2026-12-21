@@ -14,6 +14,7 @@ active context via:
 from __future__ import annotations
 
 import json
+import os
 import re
 import subprocess
 import tempfile
@@ -658,7 +659,8 @@ class LongHorizonOrchestrator:
         """Assemble a strictly bounded O(1) prompt for authoring or healing one module."""
         upstream_blocks: list[str] = []
         n_deps = max(1, len(module.depends_on))
-        per_dep_cap = max(180, min(720, 3200 // n_deps))
+        upstream_budget = int(os.environ.get("SHADOWBOX_UPSTREAM_CHARS", "3200"))
+        per_dep_cap = max(180, min(3200 if upstream_budget > 6000 else 720, upstream_budget // n_deps))
         for dep in module.depends_on:
             upstream_blocks.append(extract_module_exports(workspace / dep, max_chars=per_dep_cap))
         upstream_text = "\n\n".join(upstream_blocks) if upstream_blocks else "(no upstream dependencies)"
@@ -703,16 +705,17 @@ class LongHorizonOrchestrator:
         ])
 
         if previous_error:
+            excerpt_cap = 12000 if upstream_budget >= 12000 else 2600
             prompt_parts.extend([
                 "",
                 "PREVIOUS ATTEMPT FAILED VERIFICATION — FIX EVERY ISSUE BELOW AND RETURN THE COMPLETE FIXED FILE:",
-                previous_error[:1800],
+                previous_error[:2400 if upstream_budget >= 12000 else 1800],
             ])
             if previous_code_excerpt:
                 prompt_parts.extend([
                     "",
                     "EXCERPT OF YOUR PREVIOUS CODE (for reference while repairing):",
-                    previous_code_excerpt[:2600],
+                    previous_code_excerpt[:excerpt_cap],
                 ])
 
         prompt_parts.append(f"\nReturn ONLY the complete source code for `{module.path}` inside one code block.")
@@ -784,11 +787,15 @@ class LongHorizonOrchestrator:
             tail = "\n".join(lines[-55:]) if len(lines) > 45 else ""
             excerpt = f"// Head of {module.path}:\n{head}\n\n// Tail of {module.path}:\n{tail}"
 
+        high_ctx = int(os.environ.get("SHADOWBOX_UPSTREAM_CHARS", "3200")) >= 12000
+        if high_ctx and len(current_code) <= 12000:
+            excerpt = f"// Full file {module.path} ({len(lines)} lines):\n{current_code}"
+            exact_hint = ""
         prompt = (
             f"FILE: `{module.path}` ({module.purpose})\n"
             f"REQUIRED EXPORTS: {', '.join(module.required_exports)}\n"
-            f"VERIFICATION ERROR:\n{error_msg[:1200]}\n{exact_hint}\n"
-            f"RELEVANT CODE EXCERPT:\n{excerpt[:3400]}\n\n"
+            f"VERIFICATION ERROR:\n{error_msg[:1800 if high_ctx else 1200]}\n{exact_hint}\n"
+            f"RELEVANT CODE EXCERPT:\n{excerpt[:12000 if high_ctx else 3400]}\n\n"
             "Fix the bug with 1 to 3 minimal verbatim search/replace edits. Output ONLY strict JSON:\n"
             '{"edits": [{"search": "<exact verbatim substring>", "replace": "<fixed code>"}]}'
         )
@@ -796,7 +803,7 @@ class LongHorizonOrchestrator:
             mode=mode,
             system_prompt='You are a precise debugging engineer. Output ONLY valid JSON: {"edits":[{"search":"...","replace":"..."}]}.',
             user_prompt=prompt,
-            max_tokens=750,
+            max_tokens=1600 if high_ctx else 750,
             temperature=0.15,
         )
         if not ok or not raw.strip():
@@ -1232,11 +1239,17 @@ class LongHorizonOrchestrator:
                     previous_error=last_err,
                     previous_code_excerpt=prev_code,
                 )
+                eff_max_tokens = mod.max_tokens
+                if mode == "local" and os.environ.get("SHADOWBOX_LOCAL_MAX_TOKENS"):
+                    try:
+                        eff_max_tokens = max(mod.max_tokens, int(os.environ["SHADOWBOX_LOCAL_MAX_TOKENS"]))
+                    except ValueError:
+                        pass
                 ok_gen, raw_text, ti, to, used_m, gen_err = self._generate_text(
                     mode=mode,
                     system_prompt=MODULE_SYSTEM_PROMPT,
                     user_prompt=user_prompt,
-                    max_tokens=mod.max_tokens,
+                    max_tokens=eff_max_tokens,
                     temperature=temperature if attempt == 1 else min(0.35, temperature + 0.08),
                 )
                 mod_in += ti
