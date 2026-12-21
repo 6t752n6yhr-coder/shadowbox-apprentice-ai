@@ -62,7 +62,7 @@ Every `{` MUST have a matching `}`.""",
             path="src/math_core.js",
             purpose="PRNG, scalar helpers, color RGB/Hex utilities, Vec3 algebra, and localStorage profile persistence",
             min_bytes=5400,
-            max_tokens=1750,
+            max_tokens=2400,
             required_exports=["window.FPS.Math3D", "mulberry32", "clamp", "lerp", "hexToRgb", "loadProfile", "saveProfile"],
             subsystem_tags=["math3d", "vec3", "localStorage"],
             spec="""Write `src/math_core.js` (>= 5.8 KB) creating `window.FPS = window.FPS || {}; window.FPS.Math3D = window.FPS.Math3D || {};`:
@@ -87,7 +87,7 @@ assert.strictEqual(M.loadProfile().bestKills, 9);
             purpose="Full column-major Float32Array 4x4 matrix library (Perspective, dual-signature LookAt, Mul, TRS, Project)",
             depends_on=["src/math_core.js"],
             min_bytes=5400,
-            max_tokens=1750,
+            max_tokens=2400,
             required_exports=["mat4Create", "mat4Identity", "mat4Mul", "mat4Perspective", "mat4LookAt", "mat4Project"],
             subsystem_tags=["math3d", "matrix", "camera"],
             spec="""Write `src/math_mat4.js` (>= 6.2 KB) extending `window.FPS.Math3D` with complete column-major `Float32Array(16)` 4x4 matrices:
@@ -112,7 +112,7 @@ assert(proj && proj.visible && Math.abs(proj.ndcX) < 0.01 && Math.abs(proj.ndcY)
             purpose="Procedural 16x16 pixel-art tile painting primitives (brick, stone, crate, metal, neon, hazard, water, lava, icons)",
             depends_on=["src/math_core.js"],
             min_bytes=5400,
-            max_tokens=1750,
+            max_tokens=2400,
             required_exports=["window.FPS.TexturePatterns", "paintBrick", "paintCrate", "paintMetal", "paintNeon", "paintPickupIcon"],
             subsystem_tags=["textures", "pixel-art", "canvas-2d"],
             spec="""Write `src/textures_patterns.js` (>= 6.2 KB) defining `window.FPS.TexturePatterns`:
@@ -133,7 +133,7 @@ TP.paintPickupIcon(ctx, 32, 0, 'heart');
             purpose="256x256 16x16 procedural pixel-art atlas builder, 28+ named tile UV registry, and 2D tile preview helper",
             depends_on=["src/math_core.js", "src/textures_patterns.js"],
             min_bytes=5400,
-            max_tokens=1750,
+            max_tokens=2400,
             required_exports=["window.FPS.Textures", "buildAtlas", "getTileUV", "TILE_NAMES", "drawTilePreview"],
             subsystem_tags=["textures", "atlas", "uv"],
             spec="""Write `src/textures_atlas.js` (>= 5.8 KB) attaching `window.FPS.Textures`:
@@ -157,7 +157,7 @@ for (const k of ['stone', 'brick', 'crate', 'metal', 'neonBlue', 'grass', 'lava'
             purpose="Zero-GC typed-array MeshBuf voxel geometry builder (boxes, transformed boxes, beams, billboards)",
             depends_on=["src/math_core.js", "src/math_mat4.js", "src/textures_atlas.js"],
             min_bytes=5400,
-            max_tokens=1750,
+            max_tokens=2400,
             required_exports=["window.FPS.Renderer", "MeshBuf"],
             subsystem_tags=["webgl", "mesh-buffer", "geometry"],
             spec="""Write `src/renderer_mesh.js` (>= 6.6 KB) attaching `MeshBuf` onto `window.FPS.Renderer = window.FPS.Renderer || {}`:
@@ -180,7 +180,7 @@ mb.reset(); assert.strictEqual(mb.vertexCount(), 0);
             purpose="WebGL 1.0 shader pipeline (atlas + vertex tint + distance fog + alpha discard) and 4-pass renderer",
             depends_on=["src/math_core.js", "src/math_mat4.js", "src/textures_atlas.js", "src/renderer_mesh.js"],
             min_bytes=5400,
-            max_tokens=1750,
+            max_tokens=2400,
             required_exports=["WebGLRenderer", "uploadStatic", "render"],
             subsystem_tags=["webgl", "shaders", "renderer"],
             spec="""Write `src/renderer_gl.js` (>= 6.6 KB) attaching `WebGLRenderer` onto `window.FPS.Renderer`:
@@ -209,7 +209,7 @@ glr.render(id, [0, 2, 5], mb, mb, mb, id, [0.4, 0.7, 0.95], [0.4, 0.7, 0.95], 15
             purpose="Primary & Backup weapon catalogs (8 distinct voxel guns with 3D model part blueprints and balanced combat stats)",
             depends_on=["src/math_core.js"],
             min_bytes=5400,
-            max_tokens=1750,
+            max_tokens=2400,
             required_exports=["window.FPS.WeaponsData", "PRIMARY_WEAPONS", "BACKUP_WEAPONS"],
             subsystem_tags=["weapons", "catalog", "voxel-models"],
             spec="""Write `src/weapons_primary.js` (>= 6.4 KB) defining `window.FPS.WeaponsData = window.FPS.WeaponsData || {}`:
@@ -237,7 +237,7 @@ for (const w of [...WD.PRIMARY_WEAPONS, ...WD.BACKUP_WEAPONS]) {
             purpose="Melee/Special/Sniper weapon catalogs (9 weapons), 8 character skins, and unified FPS.Weapons API",
             depends_on=["src/math_core.js", "src/weapons_primary.js"],
             min_bytes=5400,
-            max_tokens=1750,
+            max_tokens=2400,
             required_exports=["window.FPS.Weapons", "WEAPON_TABS", "WEAPONS", "SKINS", "getWeapon", "getWeaponsByTab", "defaultLoadout"],
             subsystem_tags=["weapons", "skins", "armory"],
             spec="""Write `src/weapons_special.js` (>= 6.8 KB) defining `window.FPS.Weapons`:
@@ -260,7 +260,7 @@ for (const id of lo) assert(W.getWeapon(id).parts.length >= 4);
             purpose="Voxel World geometry & AABB collision builder (boxes, floors, walls, pillars, crates, stairs, bridges, towers, arches, jump pads, water, spawns, pickups)",
             depends_on=["src/math_core.js", "src/textures_atlas.js", "src/renderer_mesh.js"],
             min_bytes=5400,
-            max_tokens=1750,
+            max_tokens=2400,
             required_exports=["window.FPS.WorldBuilder", "World"],
             subsystem_tags=["world-builder", "geometry", "aabb"],
             spec="""Write `src/world_builder.js` (>= 6.6 KB) attaching `World` onto `window.FPS.WorldBuilder`:
@@ -292,7 +292,7 @@ assert(c.mesh.vertexCount() > 100 && c.solids.length >= 10 && c.pads.length === 
             purpose="Arena 1 — Sunset Courtyard (raised central bastion, 4 staircases, twin sniper towers, cover crates, fountain, jump pads)",
             depends_on=["src/world_builder.js"],
             min_bytes=5400,
-            max_tokens=1750,
+            max_tokens=2400,
             required_exports=["window.FPS.MapDefs", "courtyard"],
             subsystem_tags=["maps", "arena-courtyard"],
             spec="""Write `src/map_courtyard.js` (>= 5.8 KB) registering `window.FPS.MapDefs = window.FPS.MapDefs || {}; window.FPS.MapDefs.courtyard = { ... }`:
@@ -309,7 +309,7 @@ assert(c.mesh.vertexCount() > 300 && c.solids.length >= 25 && c.spawns.length >=
             purpose="Arena 2 — Cyber Bunker (neon reactor core, upper catwalks, ramps, hazard cover, 4 jump pads)",
             depends_on=["src/world_builder.js"],
             min_bytes=5400,
-            max_tokens=1750,
+            max_tokens=2400,
             required_exports=["bunker"],
             subsystem_tags=["maps", "arena-bunker"],
             spec="""Write `src/map_bunker.js` (>= 5.8 KB) registering `window.FPS.MapDefs.bunker`:
@@ -326,7 +326,7 @@ assert(c.mesh.vertexCount() > 300 && c.solids.length >= 25 && c.spawns.length >=
             purpose="Arena 3 — Sky Citadel (twin elevated stone castles, 3 multi-tier sky bridges, central pagoda island)",
             depends_on=["src/world_builder.js"],
             min_bytes=5400,
-            max_tokens=1750,
+            max_tokens=2400,
             required_exports=["skybridge"],
             subsystem_tags=["maps", "arena-skybridge"],
             spec="""Write `src/map_skybridge.js` (>= 5.8 KB) registering `window.FPS.MapDefs.skybridge`:
@@ -343,7 +343,7 @@ assert(c.mesh.vertexCount() > 300 && c.solids.length >= 25 && c.spawns.length >=
             purpose="Arena 4 — Lava Foundry + unified FPS.Maps registry, buildMap(), and 2D tactical blueprint thumbnail renderer",
             depends_on=["src/world_builder.js", "src/map_courtyard.js", "src/map_bunker.js", "src/map_skybridge.js"],
             min_bytes=5400,
-            max_tokens=1750,
+            max_tokens=2400,
             required_exports=["window.FPS.Maps", "MAPS", "getMap", "buildMap", "drawMapThumbnail"],
             subsystem_tags=["maps", "arena-foundry", "thumbnails"],
             spec="""Write `src/map_foundry.js` (>= 6.6 KB) registering `window.FPS.MapDefs.foundry` AND exporting `window.FPS.Maps`:
@@ -368,7 +368,7 @@ Maps.drawMapThumbnail(document.createElement('canvas').getContext('2d'), 'courty
             purpose="Swept-AABB 3D collision solver, stair step-up, crouch clearance, jump pads, water/lava hazard zones, and walk bob",
             depends_on=["src/math_core.js", "src/map_foundry.js"],
             min_bytes=5400,
-            max_tokens=1750,
+            max_tokens=2400,
             required_exports=["window.FPS.Physics", "P_RADIUS", "P_HEIGHT", "P_EYE", "boxOverlap", "playerAABB", "hitsWorld", "movePlayer"],
             subsystem_tags=["physics", "collision", "movement"],
             spec="""Write `src/physics_move.js` (>= 6.6 KB) creating `window.FPS.Physics = window.FPS.Physics || {}`:
@@ -392,7 +392,7 @@ assert(Math.hypot(p.x - sx, p.z - sz) > 0.5, 'player failed to move');
             purpose="Exact Slab Ray-AABB world raycast, ray-player headshot detection, unified castRay, and line-of-sight losClear",
             depends_on=["src/math_core.js", "src/physics_move.js"],
             min_bytes=5400,
-            max_tokens=1750,
+            max_tokens=2400,
             required_exports=["rayBox", "rayWorld", "rayPlayer", "castRay", "losClear"],
             subsystem_tags=["physics", "raycast", "hitscan"],
             spec="""Write `src/physics_ray.js` (>= 5.8 KB) extending `window.FPS.Physics`:
@@ -418,7 +418,7 @@ assert(cr && cr.t > 0);
             purpose="Articulated 3D blocky voxel character renderer (head, visor, armor torso, swinging limbs, hit flash, held 3D gun)",
             depends_on=["src/math_core.js", "src/math_mat4.js", "src/renderer_mesh.js", "src/weapons_special.js"],
             min_bytes=5400,
-            max_tokens=1750,
+            max_tokens=2400,
             required_exports=["window.FPS.Characters", "drawGunModel", "drawCharacter"],
             subsystem_tags=["characters", "3d-rig", "voxel"],
             spec="""Write `src/characters_rig.js` (>= 6.4 KB) defining `window.FPS.Characters = window.FPS.Characters || {}`:
@@ -441,7 +441,7 @@ assert(mb.vertexCount() >= 180, 'got ' + mb.vertexCount());
             purpose="First-person 3D weapon viewmodel (bob, recoil, reload, melee slash, muzzle flash), muzzleOf, and 2D Armory/Skin previews",
             depends_on=["src/math_core.js", "src/math_mat4.js", "src/renderer_mesh.js", "src/weapons_special.js", "src/characters_rig.js"],
             min_bytes=5400,
-            max_tokens=1750,
+            max_tokens=2400,
             required_exports=["drawViewmodel", "muzzleOf", "drawGunPreview2D", "drawSkinPreview2D"],
             subsystem_tags=["viewmodel", "armory-previews", "3d-weapons"],
             spec="""Write `src/characters_vm.js` (>= 6.2 KB) extending `window.FPS.Characters`:
@@ -467,7 +467,7 @@ C.drawSkinPreview2D(document.createElement('canvas'), W.SKINS[0]);
             purpose="Zero-dependency procedural Web Audio API synthesizer for all 18 weapon, combat, movement, pickup, and UI sound effects",
             depends_on=["src/math_core.js"],
             min_bytes=5400,
-            max_tokens=1750,
+            max_tokens=2400,
             required_exports=["window.FPS.Audio", "AudioEngine", "unlock", "sfx"],
             subsystem_tags=["audio", "web-audio", "sfx"],
             spec="""Write `src/audio.js` (>= 6.6 KB) creating `AudioEngine` and attaching a ready singleton directly onto `window.FPS.Audio` (with `window.FPS.Audio.AudioEngine = AudioEngine`):
@@ -485,7 +485,7 @@ for (const n of ['rifle','shotgun','sniper','plasma','rocket','melee','reload','
             purpose="Combat state, voxel particles (blood/sparks/smoke/explosions), 3D tracer beams, explosive projectiles, pickups rendering, killfeed & toasts",
             depends_on=["src/math_core.js", "src/textures_atlas.js", "src/renderer_mesh.js", "src/physics_ray.js", "src/audio.js"],
             min_bytes=5400,
-            max_tokens=1750,
+            max_tokens=2400,
             required_exports=["window.FPS.Combat", "createCombatState", "bloodBurst", "sparkBurst", "addTracer", "spawnProjectile", "updateEffects", "updateProjectiles", "renderEffects", "addKillFeed", "addToast"],
             subsystem_tags=["combat", "particles", "projectiles", "effects"],
             spec="""Write `src/combat_fx.js` (>= 6.6 KB) initializing `window.FPS.Combat = window.FPS.Combat || {}`:
@@ -510,7 +510,7 @@ assert(ab.vertexCount() > 0, 'effects should emit geometry');
             purpose="Player combat state, weapon fire/reload/swap state machine, armor-mitigated damage, eliminations, respawns, and pickups logic",
             depends_on=["src/math_core.js", "src/weapons_special.js", "src/map_foundry.js", "src/physics_ray.js", "src/characters_vm.js", "src/audio.js", "src/combat_fx.js"],
             min_bytes=5400,
-            max_tokens=1750,
+            max_tokens=2400,
             required_exports=["createPlayerState", "getActiveWeapon", "tryFire", "fireWeapon", "startReload", "swapTo", "applyDamage", "respawnPlayer", "initPickups", "updatePickups"],
             subsystem_tags=["combat", "weapons-logic", "pickups"],
             spec="""Write `src/combat_weapons.js` (>= 6.8 KB) extending `window.FPS.Combat`:
@@ -542,7 +542,7 @@ assert(bot.hp + bot.armor < tot0);
             purpose="3-tier tactical AI bots (Rookie/Veteran/Ace) with LOS targeting, strafing, pickup seeking, waypoint patrol, stuck recovery, and weapon swapping",
             depends_on=["src/math_core.js", "src/weapons_special.js", "src/map_foundry.js", "src/physics_ray.js", "src/combat_weapons.js"],
             min_bytes=5400,
-            max_tokens=1750,
+            max_tokens=2400,
             required_exports=["window.FPS.Bots", "BOT_DIFFICULTIES", "BOT_NAMES", "makeBot", "botThink"],
             subsystem_tags=["ai", "bots", "pathing"],
             spec="""Write `src/bots.js` (>= 6.6 KB) attaching `window.FPS.Bots`:
@@ -566,7 +566,7 @@ assert(inp && typeof inp.fwd === 'number' && typeof inp.yaw === 'number' && type
             purpose="Crisp 2D Arcade Canvas HUD (dynamic crosshair, headshot hitmarker, scoreboard, killfeed, minimap radar, HP/Armor bars, 5-slot hotbar, 3D bot tags)",
             depends_on=["src/math_core.js", "src/math_mat4.js", "src/weapons_special.js", "src/combat_weapons.js"],
             min_bytes=5400,
-            max_tokens=1750,
+            max_tokens=2400,
             required_exports=["window.FPS.HUD", "init", "resize", "drawHUD"],
             subsystem_tags=["hud", "canvas-2d", "radar", "crosshair"],
             spec="""Write `src/hud.js` (>= 7.0 KB) attaching `window.FPS.HUD`:
@@ -594,7 +594,7 @@ H.drawHUD(game, 0.016);
             purpose="Unified keyboard, mouse/pointer-lock, arrow-key/drag look, and responsive mobile dual-stick #touch controls",
             depends_on=["src/math_core.js"],
             min_bytes=5800,
-            max_tokens=1750,
+            max_tokens=2400,
             required_exports=["window.FPS.Input", "init", "gather", "setSensitivity", "requestPointer", "releasePointer"],
             subsystem_tags=["input", "controls", "touch"],
             spec="""Write `src/input.js` (>= 6.0 KB) attaching `window.FPS.Input`:
@@ -615,7 +615,7 @@ assert(g && typeof g.fwd === 'number' && typeof g.yawDelta === 'number' && typeo
             purpose="Chunky arcade screen router (PLAY, ARENAS with 2D maps, 5-tab ARMORY with gun previews, SKINS, SETTINGS, Pause & GameOver UI)",
             depends_on=["src/math_core.js", "src/weapons_special.js", "src/map_foundry.js", "src/characters_vm.js", "src/audio.js"],
             min_bytes=5400,
-            max_tokens=1750,
+            max_tokens=2400,
             required_exports=["window.FPS.Menus", "initMenus", "renderMenuTab", "updateGameOverUI"],
             subsystem_tags=["arcade-menus", "armory-ui", "dom"],
             spec="""Write `src/ui_menus.js` (>= 6.6 KB) attaching `window.FPS.Menus`:
@@ -645,7 +645,7 @@ Mn.renderMenuTab('PLAY'); Mn.renderMenuTab('ARMORY'); Mn.renderMenuTab('SKINS');
                 "src/input.js", "src/ui_menus.js",
             ],
             min_bytes=5400,
-            max_tokens=1750,
+            max_tokens=2400,
             required_exports=["window.FPS.App", "window.__SHADOWBOX_FPS__", "init", "startMatch", "togglePause", "restart"],
             subsystem_tags=["game-loop", "integration", "webgl-render"],
             spec="""Write `src/game_loop.js` (>= 6.8 KB) attaching `window.FPS.App` AND `window.__SHADOWBOX_FPS__`:

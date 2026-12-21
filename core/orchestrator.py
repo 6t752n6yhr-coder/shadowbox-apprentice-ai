@@ -1105,12 +1105,12 @@ class LongHorizonOrchestrator:
                 {"project_id": ws_id, "index": idx, "total": len(project.modules), "path": mod.path, "mode": mode},
             )
 
-            retry_limit_s = (max_wall_s - 110.0) if max_wall_s is not None else 380.0
+            retry_limit_s = (max_wall_s - 110.0) if max_wall_s is not None else 1e9
             for attempt in range(1, max_heal_attempts + 1):
                 if passed:
                     break
-                # Guard against 600s shell timeouts BEFORE starting another local CPU generation
-                if mode == "local" and attempt >= 2 and (time.monotonic() - t0) > retry_limit_s:
+                # Guard against 600s shell timeouts BEFORE starting another local CPU generation (only when max_wall_s is set)
+                if mode == "local" and max_wall_s is not None and attempt >= 2 and (time.monotonic() - t0) > retry_limit_s:
                     aborted_reason = f"Saved draft for {mod.path} after {int(time.monotonic() - t0)}s; resume next call for repair."
                     break
                 attempts_used = attempt
