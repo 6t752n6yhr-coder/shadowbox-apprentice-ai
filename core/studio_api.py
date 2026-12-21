@@ -15,6 +15,8 @@ Mounts cleanly onto core/main.py without breaking any existing Mission Control e
 from __future__ import annotations
 
 import json
+import subprocess
+import sys
 import threading
 import time
 from pathlib import Path
@@ -36,6 +38,20 @@ from core.teacher import TeacherRouter
 
 class SkillStatusIn(BaseModel):
     status: str
+
+
+class SkillRollbackIn(BaseModel):
+    version: int | None = None
+    git_commit_sha: str | None = None
+
+
+class ObserverHookInstallIn(BaseModel):
+    target: str = "claude_code"  # "claude_code" | "workspace_config"
+    apply: bool = False
+
+
+class AdapterSelectIn(BaseModel):
+    lora_path: str = ""  # Empty string disables LoRA (base model only)
 
 
 class TeacherTestIn(BaseModel):
@@ -146,6 +162,170 @@ def mount_studio_v1(app: FastAPI, state: Any, cfg: dict[str, Any]) -> None:
             conn.execute("UPDATE skills SET status = ? WHERE skill_id = ?", (st, skill_id))
         state.push_event({"type": "skill_status", "message": f"Skill {skill_id} -> {st}"})
         return {"ok": True, "skill_id": skill_id, "status": st}
+
+    @router.get("/api/v1/skills/{skill_id}/versions")
+    def api_v1_skill_versions(skill_id: str) -> dict[str, Any]:
+        sk = state.db.get_skill(skill_id)
+        if not sk:
+            raise HTTPException(status_code=404, detail=f"Unknown skill_id: {skill_id}")
+        versions = state.db.get_skill_versions(skill_id)
+        return {
+            "skill_id": skill_id,
+            "active_version": sk.get("active_version", 1),
+            "versions": versions,
+        }
+
+    @router.post("/api/v1/skills/{skill_id}/rollback")
+    def api_v1_skill_rollback(skill_id: str, body: SkillRollbackIn) -> dict[str, Any]:
+        sk = state.db.get_skill(skill_id)
+        if not sk:
+            raise HTTPException(status_code=404, detail=f"Unknown skill_id: {skill_id}")
+        versions = state.db.get_skill_versions(skill_id)
+        target_row = None
+        if body.version is not None:
+            target_row = next((v for v in versions if int(v["version"]) == int(body.version)), None)
+        elif body.git_commit_sha:
+            target_row = next((v for v in versions if str(v["git_commit_sha"]).startswith(body.git_commit_sha)), None)
+        elif len(versions) >= 2:
+            target_row = versions[1]
+        if not target_row:
+            raise HTTPException(status_code=404, detail="No matching prior skill version found for rollback")
+
+        sha = str(target_row.get("git_commit_sha") or "").strip()
+        skills_dir = state.db.skills_dir
+        restored_git = False
+        if sha and sha not in {"uncommitted", "initial"} and (skills_dir / ".git").exists():
+            rel = skill_id
+            res = subprocess.run(
+                ["git", "-C", str(skills_dir), "checkout", sha, "--", rel],
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            restored_git = res.returncode == 0
+            if restored_git:
+                state.db.commit_skill_snapshot(skill_id, f"rollback to v{target_row['version']} ({sha[:8]})")
+
+        with state.db._connect() as conn:
+            conn.execute(
+                "UPDATE skills SET active_version = ? WHERE skill_id = ?",
+                (int(target_row["version"]), skill_id),
+            )
+        state.push_event(
+            {
+                "type": "skill_rollback",
+                "message": f"Skill {skill_id} rolled back to v{target_row['version']} (git_restored={restored_git})",
+            }
+        )
+        return {
+            "ok": True,
+            "skill_id": skill_id,
+            "rolled_back_to_version": int(target_row["version"]),
+            "git_commit_sha": sha,
+            "git_restored": restored_git,
+        }
+
+    @router.get("/api/v1/observer/hooks/status")
+    def api_v1_observer_hooks_status() -> dict[str, Any]:
+        hook_script = (REPO_ROOT / "observer" / "hooks" / "claude_post_tool.py").resolve()
+        claude_settings = Path.home() / ".claude" / "settings.json"
+        installed = False
+        if claude_settings.exists():
+            try:
+                raw_txt = claude_settings.read_text(encoding="utf-8", errors="ignore")
+                installed = "claude_post_tool.py" in raw_txt
+            except Exception:
+                installed = False
+        snippet = {
+            "hooks": {
+                "PostToolUse": [
+                    {
+                        "matcher": "Edit|Write|Bash",
+                        "hooks": [
+                            {
+                                "type": "command",
+                                "command": f'"{sys.executable}" "{hook_script}"',
+                            }
+                        ],
+                    }
+                ]
+            }
+        }
+        return {
+            "claude_settings_path": str(claude_settings),
+            "claude_hook_installed": installed,
+            "hook_script": str(hook_script),
+            "hook_script_exists": hook_script.exists(),
+            "snippet": snippet,
+        }
+
+    @router.post("/api/v1/observer/hooks/install")
+    def api_v1_observer_hooks_install(body: ObserverHookInstallIn) -> dict[str, Any]:
+        st = api_v1_observer_hooks_status()
+        if not body.apply:
+            return {"ok": True, "applied": False, **st}
+
+        claude_settings = Path.home() / ".claude" / "settings.json"
+        claude_settings.parent.mkdir(parents=True, exist_ok=True)
+        existing: dict[str, Any] = {}
+        if claude_settings.exists():
+            backup = claude_settings.with_suffix(".json.shadowbox.bak")
+            backup.write_text(claude_settings.read_text(encoding="utf-8", errors="ignore"), encoding="utf-8")
+            try:
+                existing = json.loads(claude_settings.read_text(encoding="utf-8"))
+            except Exception:
+                existing = {}
+
+        hooks = existing.setdefault("hooks", {})
+        post_list = hooks.setdefault("PostToolUse", [])
+        hook_cmd = f'"{sys.executable}" "{st["hook_script"]}"'
+        already = any("claude_post_tool.py" in json.dumps(item) for item in post_list)
+        if not already:
+            post_list.append(
+                {
+                    "matcher": "Edit|Write|Bash",
+                    "hooks": [{"type": "command", "command": hook_cmd}],
+                }
+            )
+            claude_settings.write_text(json.dumps(existing, indent=2), encoding="utf-8")
+        state.push_event({"type": "observer_hook", "message": f"Claude Code PostToolUse hook installed at {claude_settings}"})
+        return {"ok": True, "applied": True, "already_installed": already, "path": str(claude_settings)}
+
+    @router.get("/api/v1/models/adapters")
+    def api_v1_models_adapters() -> dict[str, Any]:
+        models_root = REPO_ROOT / "models"
+        adapters_dir = models_root / "adapters"
+        active_rel = str(cfg.get("model", {}).get("lora_path") or "")
+        active_abs = str(resolve_path(cfg, active_rel)) if active_rel else ""
+        found: list[dict[str, Any]] = []
+        if adapters_dir.exists():
+            for fp in sorted(adapters_dir.rglob("*.gguf")):
+                rel = str(fp.relative_to(REPO_ROOT)).replace("\\", "/")
+                found.append(
+                    {
+                        "name": fp.stem,
+                        "path": rel,
+                        "size_mb": round(fp.stat().st_size / (1024 * 1024), 1),
+                        "active": (str(fp.resolve()) == str(Path(active_abs).resolve())) if active_abs else False,
+                    }
+                )
+        return {"active_lora_path": active_rel, "adapters": found}
+
+    @router.post("/api/v1/models/adapter")
+    def api_v1_models_select_adapter(body: AdapterSelectIn) -> dict[str, Any]:
+        rel = body.lora_path.strip()
+        if rel:
+            candidate = resolve_path(cfg, rel)
+            if not candidate.exists():
+                raise HTTPException(status_code=404, detail=f"LoRA adapter file not found: {rel}")
+        cfg.setdefault("model", {})["lora_path"] = rel
+        cfg_path = REPO_ROOT / "config.yaml"
+        if cfg_path.exists():
+            raw = yaml.safe_load(cfg_path.read_text(encoding="utf-8")) or {}
+            raw.setdefault("model", {})["lora_path"] = rel
+            cfg_path.write_text(yaml.safe_dump(raw, sort_keys=False), encoding="utf-8")
+        state.push_event({"type": "lora_adapter", "message": f"Active LoRA set to: {rel or 'Base Model (no LoRA)'}"})
+        return {"ok": True, "lora_path": rel}
 
     @router.post("/api/v1/teacher/test")
     def api_v1_teacher_test(body: TeacherTestIn) -> dict[str, Any]:

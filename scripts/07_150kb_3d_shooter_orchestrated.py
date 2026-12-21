@@ -71,6 +71,7 @@ def main() -> int:
     )
     parser.add_argument("--model", default=None, help="Override Gemini teacher model slug (default: gemini-helium)")
     parser.add_argument("--max-modules", type=int, default=None, help="Optional cap on modules built in this invocation (resumable)")
+    parser.add_argument("--max-wall-s", type=float, default=None, help="Optional soft wall-clock cap in seconds for safe checkpointing")
     parser.add_argument("--no-resume", action="store_true", help="Rebuild from scratch instead of resuming checkpoints")
     parser.add_argument("--with-lora", action="store_true", default=True, help="Use forged LoRA adapter for local 4B")
     args = parser.parse_args()
@@ -126,6 +127,7 @@ def main() -> int:
             resume=not args.no_resume,
             max_heal_attempts=3,
             max_modules_this_run=args.max_modules,
+            max_wall_s=args.max_wall_s,
             integration_oracle=_oracle_fn("fps3d_teacher_160kb", artifacts_dir, browser_exe),
             max_integration_heals=4,
         )
@@ -173,8 +175,9 @@ def main() -> int:
             resume=not args.no_resume,
             max_heal_attempts=3,
             max_modules_this_run=args.max_modules,
+            max_wall_s=args.max_wall_s,
             integration_oracle=_oracle_fn("fps3d_local4b_160kb", artifacts_dir, browser_exe),
-            max_integration_heals=2,
+            max_integration_heals=5,
         )
         save_json(artifacts_dir / "fps3d_local4b_160kb.json", asdict(rep_loc))
         print(
@@ -201,7 +204,7 @@ def main() -> int:
             "|---|---|---:|---:|---:|---:|---:|",
             f"| Cold Baseline (`hard_3d_cold`) | Qwen3.5-4B + LoRA (cold, single-loop) | 0/1 (syntax error) | 4.2 KB | — | **{cold.get('oracle', {}).get('score', 0.1):.3f}** (FAIL) | {cold.get('execution', {}).get('peak_ram_mb', 0):.0f} MB |",
             f"| Frontier Reference (`fps3d_teacher_160kb`) | {t_data.get('model_used', 'gemini-helium')} | {t_data.get('completed_modules', 0)}/{t_data.get('total_modules', 16)} | **{t_data.get('total_bytes', 0)/1024:.1f} KB** ({t_data.get('total_lines', 0):,} lines) | {t_data.get('bundle_bytes', 0)/1024:.1f} KB | **{t_data.get('integration_score', 0) or 0:.3f}** | {t_data.get('peak_ram_mb', 0):.0f} MB |",
-            f"| Local Apprentice (`fps3d_local4b_160kb`) | {l_data.get('model_used', 'Qwen3.5-4B+LoRA')} | {l_data.get('completed_modules', 0)}/{l_data.get('total_modules', 16)} | **{l_data.get('total_bytes', 0)/1024:.1f} KB** ({l_data.get('total_lines', 0):,} lines) | {l_data.get('bundle_bytes', 0)/1024:.1f} KB | **{l_data.get('integration_score', 0) or 0:.3f}** | {l_data.get('peak_ram_mb', 0):.0f} MB |",
+            f"| Local Apprentice (`fps3d_local4b_160kb`) | {l_data.get('model_used', 'Qwen3.5-4B+LoRA')} | {l_data.get('completed_modules', 0)}/{l_data.get('total_modules', 28)} | **{l_data.get('total_bytes', 0)/1024:.1f} KB** ({l_data.get('total_lines', 0):,} lines) | {l_data.get('bundle_bytes', 0)/1024:.1f} KB | **{l_data.get('integration_score', 0) or 0:.3f}** | {l_data.get('peak_ram_mb', 0):.0f} MB |",
             "",
             f"- **Distilled Architectural Skill:** `{dist.get('skill_id', 'n/a')}` (`template_files_copied = {dist.get('template_files_copied', 0)}`)",
             f"- **Subsystem Contrastive Experiences Added:** `{dist.get('experiences_added', 0)}` (`<= 45 words` each)",

@@ -185,10 +185,15 @@
                 Shadowbox silently observes successful sessions from your frontier IDEs (Claude Code, Codex, Antigravity) and distills reusable architectural contracts &amp; ≤45-word tactical rules during Dream Mode.
               </p>
               <div id="observer-stats" class="item-list" style="max-height:240px">
-                <div class="health-row"><span class="health-key">Claude Code PostToolUse Hook</span><span class="health-val">observer/hooks/claude_post_tool.py</span></div>
+                <div class="health-row"><span class="health-key">Claude Code PostToolUse Hook</span><span id="hook-install-val" class="health-val">observer/hooks/claude_post_tool.py</span></div>
                 <div class="health-row"><span class="health-key">Git Workspace Commit Watcher</span><span class="health-val">observer/git_watcher.py</span></div>
                 <div class="health-row"><span class="health-key">PII &amp; Secret Redaction Gate</span><span class="health-val">core/scrubber.py (active)</span></div>
               </div>
+              <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap">
+                <button id="btn-install-hook" class="btn btn-primary btn-sm">Install Claude Code Hook</button>
+                <button id="btn-preview-hook" class="btn btn-sm">Preview Hook JSON</button>
+              </div>
+              <pre id="observer-hook-out" style="margin-top:10px;font-family:var(--font-mono);font-size:11px;color:var(--text-1);background:var(--bg-0);padding:10px;border-radius:8px;overflow:auto;max-height:130px">Ready to install Shadowbox PostToolUse hook into ~/.claude/settings.json.</pre>
             </div>
           </div>
         </section>
@@ -204,11 +209,12 @@
               <div id="model-info-list" class="item-list"></div>
               <div style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap">
                 <select id="sel-lora-adapter" class="select" style="flex:1;min-width:200px" aria-label="LoRA Adapter">
-                  <option value="default">Active Forged LoRA (v1_harness)</option>
                   <option value="">Base Model (No LoRA)</option>
                 </select>
-                <button id="btn-refresh-models" class="btn btn-sm">Refresh Hardware</button>
+                <button id="btn-apply-adapter" class="btn btn-primary btn-sm">Apply Adapter</button>
+                <button id="btn-refresh-models" class="btn btn-sm">Refresh</button>
               </div>
+              <div id="adapter-status" style="margin-top:8px;font-size:12px;color:var(--text-1)"></div>
             </div>
 
             <div class="card">

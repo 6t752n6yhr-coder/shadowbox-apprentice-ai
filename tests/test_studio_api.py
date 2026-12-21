@@ -41,6 +41,20 @@ def test_studio_v1_api_and_responsive_ui(tmp_path: Path) -> None:
         bs = httpx.get(f"{base}/api/v1/benchmarks/summary", timeout=5.0)
         assert bs.status_code == 200
 
+        hk = httpx.get(f"{base}/api/v1/observer/hooks/status", timeout=5.0)
+        assert hk.status_code == 200 and "snippet" in hk.json()
+        hk_pre = httpx.post(f"{base}/api/v1/observer/hooks/install", json={"target": "claude_code", "apply": False}, timeout=5.0)
+        assert hk_pre.status_code == 200 and hk_pre.json().get("applied") is False
+
+        ad = httpx.get(f"{base}/api/v1/models/adapters", timeout=5.0)
+        assert ad.status_code == 200 and "adapters" in ad.json()
+
+        sk_list = httpx.get(f"{base}/api/skills", timeout=5.0).json().get("skills", [])
+        if sk_list:
+            sid = sk_list[0]["skill_id"]
+            sv = httpx.get(f"{base}/api/v1/skills/{sid}/versions", timeout=5.0)
+            assert sv.status_code == 200 and "versions" in sv.json()
+
         # Playwright visual + responsive overflow + zero console error verification (1280x720 + 390x844)
         console_errs: list[str] = []
         page_errs: list[str] = []

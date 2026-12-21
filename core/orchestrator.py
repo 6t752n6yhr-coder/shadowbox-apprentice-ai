@@ -459,8 +459,29 @@ def verify_module(
     elif ext == ".css":
         opens = content.count("{")
         closes = content.count("}")
-        if opens < 5 or abs(opens - closes) > 1:
-            errors.append(f"Unbalanced CSS braces in {module.path}: '{{'={opens}, '}}'={closes}")
+        if opens < 5 or opens != closes:
+            bad_ln = 0
+            depth = 0
+            last_open_ln = 1
+            all_lines = content.splitlines()
+            for i_ln, txt_ln in enumerate(all_lines, start=1):
+                for ch in txt_ln:
+                    if ch == "{":
+                        if depth >= 1 and "@media" not in all_lines[max(0, last_open_ln - 1)]:
+                            bad_ln = last_open_ln
+                            break
+                        depth += 1
+                        last_open_ln = i_ln
+                    elif ch == "}":
+                        depth -= 1
+                        if depth < 0:
+                            bad_ln = i_ln
+                            break
+                if bad_ln:
+                    break
+            if not bad_ln:
+                bad_ln = last_open_ln if depth > 0 else len(all_lines)
+            errors.append(f"Unbalanced CSS braces in {module.path}:{bad_ln}: '{{'={opens}, '}}'={closes}")
     elif ext == ".js":
         # Check for single-line minification or unfinished truncation
         lines = content.splitlines()
@@ -714,6 +735,254 @@ class LongHorizonOrchestrator:
             json.dumps(state, indent=2, ensure_ascii=False), encoding="utf-8"
         )
 
+    def _surgical_module_repair(
+        self,
+        mode: str,
+        module: ModuleSpec,
+        target_file: Path,
+        current_code: str,
+        error_msg: str,
+    ) -> tuple[bool, int, int, str, bool, str]:
+        """Attempt a fast compact JSON search/replace repair around the failing line in one module."""
+        lines = current_code.splitlines()
+        excerpt = ""
+        exact_hint = ""
+        m_line = re.search(rf"{re.escape(Path(module.path).name)}:(\d+)", error_msg)
+        if not m_line:
+            m_line = re.search(r":(\d+)", error_msg)
+        if m_line:
+            ln = max(0, min(len(lines) - 1, int(m_line.group(1)) - 1))
+            lo = max(0, ln - 22)
+            up = min(len(lines), ln + 24)
+            excerpt = f"// Lines {lo+1}-{up} of {module.path}:\n" + "\n".join(lines[lo:up])
+            exact_hint = f"\nEXACT FAILING LINE ({ln+1}): `{lines[ln]}`\nUse this exact line as your \"search\" value when patching it.\n"
+        if not excerpt or "AssertionError" in error_msg:
+            # Find function(s) referenced in the assertion/error or required_exports (e.g. `rgb` -> `hexToRgb`)
+            err_toks = set(re.findall(r"[A-Za-z_][A-Za-z0-9_]{2,}", error_msg))
+            hit_idx: int | None = None
+            for i_ln, txt in enumerate(lines):
+                m_fn = re.search(r"function\s+([A-Za-z_][A-Za-z0-9_]*)", txt)
+                if not m_fn:
+                    continue
+                fn_name = m_fn.group(1)
+                low_fn = fn_name.lower()
+                if fn_name in err_toks or any(t.lower() in low_fn for t in err_toks if len(t) >= 3 and t.lower() not in {"err", "assert", "assertion", "error", "test", "node", "internal", "utils", "true", "false", "null", "math", "fps", "window"}):
+                    hit_idx = i_ln
+                    break
+            if hit_idx is not None:
+                lo = max(0, hit_idx - 4)
+                up = min(len(lines), hit_idx + 28)
+                excerpt = f"// Matching function lines {lo+1}-{up} of {module.path}:\n" + "\n".join(lines[lo:up])
+                exact_hint = ""
+        if not excerpt or len(excerpt) < 300:
+            # Include head + tail if no exact line or matching function was found
+            head = "\n".join(lines[:45])
+            tail = "\n".join(lines[-55:]) if len(lines) > 45 else ""
+            excerpt = f"// Head of {module.path}:\n{head}\n\n// Tail of {module.path}:\n{tail}"
+
+        prompt = (
+            f"FILE: `{module.path}` ({module.purpose})\n"
+            f"REQUIRED EXPORTS: {', '.join(module.required_exports)}\n"
+            f"VERIFICATION ERROR:\n{error_msg[:1200]}\n{exact_hint}\n"
+            f"RELEVANT CODE EXCERPT:\n{excerpt[:3400]}\n\n"
+            "Fix the bug with 1 to 3 minimal verbatim search/replace edits. Output ONLY strict JSON:\n"
+            '{"edits": [{"search": "<exact verbatim substring>", "replace": "<fixed code>"}]}'
+        )
+        ok, raw, ti, to, used_m, err = self._generate_text(
+            mode=mode,
+            system_prompt='You are a precise debugging engineer. Output ONLY valid JSON: {"edits":[{"search":"...","replace":"..."}]}.',
+            user_prompt=prompt,
+            max_tokens=750,
+            temperature=0.15,
+        )
+        if not ok or not raw.strip():
+            return False, ti, to, used_m, False, err
+        cleaned = strip_code_fences(raw, ext=".json").strip()
+        obj: dict[str, Any] | None = None
+        try:
+            obj = json.loads(cleaned)
+        except Exception:
+            s, e = cleaned.find("{"), cleaned.rfind("}")
+            if s != -1 and e > s:
+                try:
+                    obj = json.loads(cleaned[s : e + 1])
+                except Exception:
+                    obj = None
+        if not obj or not isinstance(obj.get("edits"), list):
+            return True, ti, to, used_m, False, ""
+
+        updated = current_code
+        applied = False
+        for ed in obj["edits"]:
+            if not isinstance(ed, dict):
+                continue
+            search = str(ed.get("search") or "")
+            replace = str(ed.get("replace") or "")
+            if not search:
+                continue
+            if search in updated:
+                updated = updated.replace(search, replace, 1)
+                applied = True
+            else:
+                # Whitespace-tolerant line-block fallback for local 4B indentation drift
+                s_lines = [ln.strip() for ln in search.splitlines() if ln.strip()]
+                u_lines = updated.splitlines()
+                if s_lines:
+                    for idx in range(len(u_lines) - len(s_lines) + 1):
+                        window = [u_lines[idx + j].strip() for j in range(len(s_lines))]
+                        if window == s_lines:
+                            u_lines[idx : idx + len(s_lines)] = replace.splitlines()
+                            updated = "\n".join(u_lines)
+                            applied = True
+                            break
+        if applied:
+            target_file.write_text(updated, encoding="utf-8")
+        return True, ti, to, used_m, applied, ""
+
+    def _tail_complete_module(
+        self,
+        mode: str,
+        module: ModuleSpec,
+        target_file: Path,
+        current_code: str,
+        error_msg: str,
+    ) -> tuple[bool, int, int, str, bool, str]:
+        """Continue a truncated, incomplete, or slightly short module seamlessly from its clean tail.
+
+        Avoids brittle JSON escaping and expensive 5-minute full-file rewrites on CPU when the
+        first pass stopped near max_tokens or missed trailing exports/closing braces.
+        """
+        ext = Path(module.path).suffix.lower()
+        raw_lines = current_code.splitlines()
+        while raw_lines and not raw_lines[-1].strip():
+            raw_lines.pop()
+
+        # Trim an obviously mid-token truncated final line (or open trailing CSS block/comment)
+        if ext == ".css":
+            while raw_lines and (
+                "/*" in raw_lines[-1] and "*/" not in raw_lines[-1]
+                or (
+                    "\n".join(raw_lines).count("{") > "\n".join(raw_lines).count("}")
+                    and not raw_lines[-1].rstrip().endswith("}")
+                )
+            ):
+                if len(raw_lines) <= 4:
+                    break
+                raw_lines.pop()
+            if raw_lines and "\n".join(raw_lines).count("{") > "\n".join(raw_lines).count("}"):
+                # Trim back to last line ending in '}' so prefix is brace-balanced
+                for back in range(len(raw_lines) - 1, 3, -1):
+                    if raw_lines[back].rstrip().endswith("}"):
+                        raw_lines = raw_lines[: back + 1]
+                        break
+        elif raw_lines:
+            last = raw_lines[-1].rstrip()
+            looks_cut = False
+            if ext == ".js" and (
+                "Unexpected end of input" in error_msg
+                or (not last.endswith(("}", ";", "{", ",", ")", "*/", "*/;")) and not last.lstrip().startswith("//"))
+            ):
+                looks_cut = True
+            elif ext == ".html" and not last.endswith(">"):
+                looks_cut = True
+            if looks_cut and len(raw_lines) > 4:
+                raw_lines.pop()
+
+        clean_prefix = "\n".join(raw_lines)
+        tail_preview = "\n".join(raw_lines[-28:])
+        cur_bytes = len(clean_prefix.encode("utf-8"))
+        need_bytes = max(0, module.min_bytes - cur_bytes)
+        exports_str = ", ".join(module.required_exports) if module.required_exports else "(see spec)"
+        eof_only = (
+            ext == ".js"
+            and cur_bytes >= module.min_bytes
+            and "unexpected end of input" in error_msg.lower()
+            and "missing required symbols" not in error_msg.lower()
+            and "contract test" not in error_msg.lower()
+        )
+        missing_only = (
+            cur_bytes >= module.min_bytes
+            and "missing required symbols" in error_msg.lower()
+            and "unbalanced" not in error_msg.lower()
+            and "syntax error" not in error_msg.lower()
+            and "contract test" not in error_msg.lower()
+        )
+        if eof_only:
+            # Keep the original last line intact if it was already syntactically closed (e.g. `})(window);`)
+            clean_prefix = "\n".join(current_code.rstrip().splitlines())
+            tail_preview = "\n".join(current_code.rstrip().splitlines()[-18:])
+            ob, cb = clean_prefix.count("{"), clean_prefix.count("}")
+            op, cp = clean_prefix.count("("), clean_prefix.count(")")
+            prompt = (
+                f"TARGET FILE: `{module.path}`\n"
+                f"The file is complete ({cur_bytes} bytes) EXCEPT Node.js reports `SyntaxError: Unexpected end of input`.\n"
+                f"DELIMITER COUNTS: '{{'={ob}, '}}'={cb} (net open braces: {ob - cb}), '('={op}, ')'={cp} (net open parens: {op - cp}).\n"
+                f"FINAL LINES:\n```js\n{tail_preview}\n```\n\n"
+                "Output ONLY the missing closing line(s) (for example `})();` or `});` or `}`) needed to balance the open block(s) at the very end of the file.\n"
+                "Do NOT repeat any existing lines. Return ONLY the closing token(s) inside one code block."
+            )
+            max_tok = 160
+        elif missing_only:
+            prompt = (
+                f"TARGET FILE: `{module.path}` ({module.purpose})\n"
+                f"The file is already {cur_bytes} bytes and balanced/valid, EXCEPT it is missing these EXACT literal symbol(s)/selector(s):\n"
+                f"{error_msg[:600]}\n\n"
+                f"Write ONLY the short, clean {ext.lstrip('.') or 'code'} snippet that defines those exact missing symbol(s)/selector(s).\n"
+                "- Do NOT repeat any existing rules, classes, or functions.\n"
+                "- Every `{` must have a matching `}`.\n"
+                "Return ONLY the new snippet inside one code block."
+            )
+            max_tok = 320
+        else:
+            prompt = (
+                f"TARGET FILE: `{module.path}` ({module.purpose})\n"
+                f"CURRENT SIZE: {cur_bytes} bytes (target >= {module.min_bytes} bytes; add at least {need_bytes} more bytes if needed).\n"
+                f"REQUIRED SYMBOLS/CONTRACTS: {exports_str}\n"
+                f"VERIFICATION ISSUE TO RESOLVE:\n{error_msg[:1000]}\n\n"
+                f"SPEC REMINDER:\n{module.spec.strip()[:1200]}\n\n"
+                f"FINAL LINES ALREADY WRITTEN IN `{module.path}`:\n"
+                f"```{ext.lstrip('.') or 'txt'}\n{tail_preview}\n```\n\n"
+                "Continue the file seamlessly starting IMMEDIATELY AFTER the last line shown above.\n"
+                "- Do NOT repeat any already-written lines.\n"
+                "- Close any open blocks/IIFEs/braces cleanly.\n"
+                "- Implement every missing required symbol/contract listed in the verification error.\n"
+                "Return ONLY the continuation code inside one code block."
+            )
+            max_tok = 950
+        ok, raw, ti, to, used_m, err = self._generate_text(
+            mode=mode,
+            system_prompt="You are a senior software engineer seamlessly finishing an incomplete source file. Return ONLY the continuation code inside one code block without repeating earlier lines.",
+            user_prompt=prompt,
+            max_tokens=max_tok,
+            temperature=0.1 if eof_only else (0.15 if missing_only else 0.2),
+        )
+        if not ok or not raw.strip():
+            return False, ti, to, used_m, False, err
+
+        cont = strip_code_fences(raw, ext=ext).strip("\n")
+        if not cont.strip():
+            return True, ti, to, used_m, False, ""
+
+        # Deduplicate overlap if the model accidentally echoed the last 1-4 lines of clean_prefix
+        cont_lines = cont.splitlines()
+        max_olap = min(6, len(raw_lines), len(cont_lines))
+        drop_k = 0
+        for k in range(max_olap, 0, -1):
+            if [x.strip() for x in raw_lines[-k:]] == [x.strip() for x in cont_lines[:k]]:
+                drop_k = k
+                break
+        if drop_k:
+            cont_lines = cont_lines[drop_k:]
+
+        # If model returned a full file rewrite instead of continuation (rare), detect & use it cleanly
+        if cont_lines and len(cont_lines) > 25 and raw_lines and cont_lines[0].strip() == raw_lines[0].strip():
+            combined = "\n".join(cont_lines) + "\n"
+        else:
+            combined = clean_prefix + "\n" + "\n".join(cont_lines) + "\n"
+
+        target_file.write_text(combined, encoding="utf-8")
+        return True, ti, to, used_m, True, ""
+
     def run_project(
         self,
         project: ProjectSpec,
@@ -723,6 +992,7 @@ class LongHorizonOrchestrator:
         resume: bool = True,
         max_heal_attempts: int = 3,
         max_modules_this_run: int | None = None,
+        max_wall_s: float | None = None,
         temperature: float = 0.2,
         integration_oracle: Callable[[Path], dict[str, Any]] | None = None,
         max_integration_heals: int = 2,
@@ -793,6 +1063,13 @@ class LongHorizonOrchestrator:
             if max_modules_this_run is not None and modules_built_now >= max_modules_this_run:
                 aborted_reason = f"Reached max_modules_this_run={max_modules_this_run}; checkpoint saved for resume."
                 break
+            if max_wall_s is not None and modules_built_now >= 1:
+                elapsed_s = time.monotonic() - t0
+                has_draft = target_file.exists() and target_file.stat().st_size >= int(mod.min_bytes * 0.5)
+                reserve_s = 120.0 if has_draft else 270.0
+                if elapsed_s > max(60.0, max_wall_s - reserve_s):
+                    aborted_reason = f"Wall-clock budget ({int(elapsed_s)}s/{int(max_wall_s)}s) reached before {mod.path}; checkpoint saved."
+                    break
 
             modules_built_now += 1
             mod_t0 = time.monotonic()
@@ -805,13 +1082,141 @@ class LongHorizonOrchestrator:
             mod_model = model_used
             attempts_used = 0
 
+            # Resume from an existing substantial draft on disk if previous run stopped after a failure
+            if resume and target_file.exists():
+                draft_text = target_file.read_text(encoding="utf-8", errors="replace")
+                if len(draft_text.encode("utf-8")) >= int(mod.min_bytes * 0.5):
+                    ok_re, err_re = verify_module(workspace, mod, modules_by_path)
+                    if ok_re:
+                        passed = True
+                    else:
+                        prev_code = draft_text
+                        last_err = err_re
+
             self._emit(
                 "module_start",
                 {"project_id": ws_id, "index": idx, "total": len(project.modules), "path": mod.path, "mode": mode},
             )
 
+            retry_limit_s = (max_wall_s - 110.0) if max_wall_s is not None else 380.0
             for attempt in range(1, max_heal_attempts + 1):
+                if passed:
+                    break
+                # Guard against 600s shell timeouts BEFORE starting another local CPU generation
+                if mode == "local" and attempt >= 2 and (time.monotonic() - t0) > retry_limit_s:
+                    aborted_reason = f"Saved draft for {mod.path} after {int(time.monotonic() - t0)}s; resume next call for repair."
+                    break
                 attempts_used = attempt
+
+                # Fast targeted repair paths when a substantial draft already exists (saves ~4-5 min on local CPU!)
+                used_surgical = False
+                m_err_file = re.search(r"([A-Za-z0-9_/-]+\.js):\d+", last_err)
+                err_fname = Path(m_err_file.group(1)).name if m_err_file else ""
+                dep_names = {Path(d).name for d in mod.depends_on}
+                upstream_blame = (
+                    bool(err_fname)
+                    and err_fname != Path(mod.path).name
+                    and err_fname in dep_names
+                    and "Contract test failed" in last_err
+                )
+                if upstream_blame:
+                    self._emit(
+                        "module_retry",
+                        {"project_id": ws_id, "path": mod.path, "attempt": attempt, "error": f"Skipping patch: contract error originates in upstream {err_fname}"},
+                    )
+                    break
+                if prev_code and last_err and len(prev_code.encode("utf-8")) >= int(mod.min_bytes * 0.45):
+                    err_low = last_err.lower()
+                    css_extra_close = (
+                        Path(mod.path).suffix.lower() == ".css"
+                        and prev_code.count("}") > prev_code.count("{")
+                    )
+                    # Check if CSS error is mid-file (file already >= min_bytes & has symbols, just missing a closing brace)
+                    css_midfile_brace = (
+                        Path(mod.path).suffix.lower() == ".css"
+                        and "unbalanced css braces" in err_low
+                        and "missing required symbols" not in err_low
+                        and "too small" not in err_low
+                        and len(prev_code.encode("utf-8")) >= mod.min_bytes
+                    )
+                    needs_tail = (
+                        (
+                            "unexpected end of input" in err_low
+                            or "missing required symbols" in err_low
+                            or "too small" in err_low
+                            or "malformed html" in err_low
+                            or ("unbalanced css braces" in err_low and not css_extra_close and not css_midfile_brace)
+                        )
+                        and not css_extra_close
+                    )
+                    if needs_tail or css_midfile_brace or (
+                        len(prev_code.encode("utf-8")) >= int(mod.min_bytes * 0.70)
+                        and not css_extra_close
+                    ):
+                        used_surgical = True
+                        if needs_tail:
+                            p_ok, p_ti, p_to, p_mod, p_applied, p_err = self._tail_complete_module(
+                                mode=mode,
+                                module=mod,
+                                target_file=target_file,
+                                current_code=prev_code,
+                                error_msg=last_err,
+                            )
+                        else:
+                            p_ok, p_ti, p_to, p_mod, p_applied, p_err = self._surgical_module_repair(
+                                mode=mode,
+                                module=mod,
+                                target_file=target_file,
+                                current_code=prev_code,
+                                error_msg=last_err,
+                            )
+                        mod_in += p_ti
+                        mod_out += p_to
+                        if p_mod:
+                            mod_model = p_mod
+                            model_used = p_mod
+                        if p_ok and p_applied:
+                            code = target_file.read_text(encoding="utf-8", errors="replace")
+                            ok_ver, ver_msg = verify_module(workspace, mod, modules_by_path)
+                            if ok_ver:
+                                passed = True
+                                state.setdefault("trajectories", []).append(
+                                    {
+                                        "module_path": mod.path,
+                                        "purpose": mod.purpose,
+                                        "subsystem_tags": mod.subsystem_tags,
+                                        "bytes": len(code.encode("utf-8")),
+                                        "attempts": attempt,
+                                        "healed_from_errors": list(healed_errs),
+                                        "model": mod_model,
+                                    }
+                                )
+                                break
+                            last_err = ver_msg
+                            prev_code = code
+                            healed_errs.append(ver_msg[:240])
+                            self._emit(
+                                "module_retry",
+                                {"project_id": ws_id, "path": mod.path, "attempt": attempt, "error": ver_msg[:220]},
+                            )
+                            continue
+                        elif p_err and ("API_KEY_INVALID" in p_err or "not configured" in p_err.lower()):
+                            aborted_reason = p_err
+                            break
+
+                if used_surgical:
+                    if mode == "local" and mod.min_bytes >= 2000 and len(prev_code.encode("utf-8")) >= mod.min_bytes and attempt < max_heal_attempts:
+                        # Keep substantial real drafts intact on surgical retries before allowing a final clean rewrite
+                        healed_errs.append(f"surgical_no_match(attempt={attempt})")
+                        self._emit(
+                            "module_retry",
+                            {"project_id": ws_id, "path": mod.path, "attempt": attempt, "error": f"Surgical patch did not match verbatim; preserving {len(prev_code.encode('utf-8'))}B draft."},
+                        )
+                        continue
+                    if mode == "local" and (time.monotonic() - t0) > 280.0:
+                        aborted_reason = f"Saved draft for {mod.path}; resume next call."
+                        break
+
                 user_prompt = self._build_module_prompt(
                     project=project,
                     module=mod,

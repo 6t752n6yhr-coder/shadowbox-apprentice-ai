@@ -138,7 +138,8 @@
               <span>domain: ${esc(s.domain)}</span>
               <span>score: ${Number(s.net_value_score || 0).toFixed(2)}</span>
               <span>uses: ${s.usage_count || 0}</span>
-              <button class="btn btn-sm btn-ghost" style="margin-left:auto" onclick="window.__toggleSkill('${esc(s.skill_id)}','${s.status === 'active' ? 'demoted' : 'active'}')">${s.status === 'active' ? 'Demote' : 'Activate'}</button>
+              <button class="btn btn-sm btn-ghost" style="margin-left:auto" onclick="window.__rollbackSkill('${esc(s.skill_id)}')">Versions</button>
+              <button class="btn btn-sm btn-ghost" onclick="window.__toggleSkill('${esc(s.skill_id)}','${s.status === 'active' ? 'demoted' : 'active'}')">${s.status === 'active' ? 'Demote' : 'Activate'}</button>
             </div>
           </div>`).join('')
       : '<div class="preview-empty">No matching skills yet.</div>';
@@ -163,6 +164,29 @@
       body: JSON.stringify({ status: nextStatus }),
     });
     refreshMemory();
+  };
+
+  window.__rollbackSkill = async (skillId) => {
+    try {
+      const vr = await fetch(`/api/v1/skills/${encodeURIComponent(skillId)}/versions`);
+      const vd = await vr.json();
+      const versions = vd.versions || [];
+      if (versions.length < 2) {
+        addLog('SKILL_VERSIONS', `${skillId}: only v${vd.active_version || 1} exists (${versions[0] ? versions[0].git_commit_sha.slice(0, 8) : 'initial'}).`);
+        return;
+      }
+      const prev = versions[1];
+      const rb = await fetch(`/api/v1/skills/${encodeURIComponent(skillId)}/rollback`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ version: prev.version }),
+      });
+      const rbd = await rb.json();
+      addLog('SKILL_ROLLBACK', `${skillId} -> v${rbd.rolled_back_to_version} (git_restored=${rbd.git_restored})`, rbd.ok ? 'ok' : 'err');
+      refreshMemory();
+    } catch (err) {
+      addLog('SKILL_ROLLBACK_ERR', String(err), 'err');
+    }
   };
 
   async function refreshDoctor() {
@@ -195,6 +219,29 @@
       const tOk = checks.cloud_teacher && checks.cloud_teacher.ok;
       $('teacher-status').textContent = tOk ? 'KEY CONFIGURED' : 'KEY NOT SET';
       $('teacher-status').className = `pill ${tOk ? 'pill-ok' : 'pill-warn'}`;
+    } catch (_) {}
+
+    try {
+      const ar = await fetch('/api/v1/models/adapters');
+      const ad = await ar.json();
+      const sel = $('sel-lora-adapter');
+      if (sel) {
+        sel.innerHTML = '<option value="">Base Model (No LoRA)</option>';
+        (ad.adapters || []).forEach((a) => {
+          const opt = document.createElement('option');
+          opt.value = a.path;
+          opt.textContent = `${a.name} (${a.size_mb} MB)${a.active ? ' · Active' : ''}`;
+          if (a.active) opt.selected = true;
+          sel.appendChild(opt);
+        });
+      }
+    } catch (_) {}
+
+    try {
+      const hr = await fetch('/api/v1/observer/hooks/status');
+      const hd = await hr.json();
+      const el = $('hook-install-val');
+      if (el) el.textContent = hd.claude_hook_installed ? 'Installed in ~/.claude/settings.json' : 'Not installed yet (ready)';
     } catch (_) {}
 
     try {
@@ -305,6 +352,48 @@
     const d = await r.json();
     $('teacher-test-out').textContent = JSON.stringify(d, null, 2);
   });
+
+  if ($('btn-preview-hook')) {
+    $('btn-preview-hook').addEventListener('click', async () => {
+      const r = await fetch('/api/v1/observer/hooks/install', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ target: 'claude_code', apply: false }),
+      });
+      const d = await r.json();
+      $('observer-hook-out').textContent = JSON.stringify(d.snippet || d, null, 2);
+    });
+  }
+
+  if ($('btn-install-hook')) {
+    $('btn-install-hook').addEventListener('click', async () => {
+      const r = await fetch('/api/v1/observer/hooks/install', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ target: 'claude_code', apply: true }),
+      });
+      const d = await r.json();
+      $('observer-hook-out').textContent = JSON.stringify(d, null, 2);
+      refreshDoctor();
+    });
+  }
+
+  if ($('btn-apply-adapter')) {
+    $('btn-apply-adapter').addEventListener('click', async () => {
+      const loraPath = $('sel-lora-adapter').value;
+      const r = await fetch('/api/v1/models/adapter', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ lora_path: loraPath }),
+      });
+      const d = await r.json();
+      $('adapter-status').textContent = d.ok
+        ? `Saved to config.yaml: ${d.lora_path || 'Base Model (No LoRA)'} (applies on next server start)`
+        : `Error: ${JSON.stringify(d)}`;
+      refreshDoctor();
+      refreshStatus();
+    });
+  }
 
   // Launch build job from Studio UI
   $('btn-launch-task').addEventListener('click', async () => {
