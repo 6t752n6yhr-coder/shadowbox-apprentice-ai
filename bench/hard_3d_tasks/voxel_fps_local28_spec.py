@@ -105,6 +105,8 @@ for (let i = 0; i < 16; i++) assert(Math.abs(v1[i] - v2[i]) < 1e-5, 'scalar vs a
 const vp = M.mat4Mul(M.mat4Create(), p, v1);
 const proj = M.mat4Project(vp, 0, 2, 0);
 assert(proj && proj.visible && Math.abs(proj.ndcX) < 0.01 && Math.abs(proj.ndcY) < 0.01);
+const projUp = M.mat4Project(vp, 0, 4, 0);
+assert(projUp && projUp.visible && projUp.ndcY > 0.1, 'Y-up camera is inverted! ndcY=' + projUp.ndcY);
 """,
         ),
         ModuleSpec(
@@ -265,8 +267,8 @@ for (const id of lo) assert(W.getWeapon(id).parts.length >= 4);
             subsystem_tags=["world-builder", "geometry", "aabb"],
             spec="""Write `src/world_builder.js` (>= 6.6 KB) attaching `World` onto `window.FPS.WorldBuilder`:
 - Chainable voxel architecture builder storing `solids`, `visuals`, `pads`, `waters`, `spawns`, `pickups`, `waypoints`:
-  - `box(x, y, z, w, h, d, tile, tint, solid=true)`
-  - `floor(bounds, tile, thickness=1)`
+  - `box(x, y, z, w, h, d, tile, tint, solid=true)`: `(x,y,z)` is min corner and `(w,h,d)` are POSITIVE sizes (`x1=x+w, y1=y+h, z1=z+d`)!
+  - `floor(bounds, tile, thickness=1)`: creates solid ground slab from `x=-bounds..+bounds, z=-bounds..+bounds, y=-thickness..0` so top surface is at `y = 0`!
   - `perimeterWalls(bounds, height, tile, trimTile)`
   - `pillar(cx, y, cz, width, height, tile, capTile)`
   - `crate(x, y, z, size=1.6, tile='crate')` and `crateCluster(x, y, z, seed)`
@@ -285,6 +287,7 @@ w.floor(20, 'stone').perimeterWalls(20, 6, 'brick', 'stoneDark').crate(2, 0, 2, 
  .stairs(-5, 0, 0, 3, 2.4, 6, 'e', 'cobble').pad(0, 0, -6, 14).spawn(0, 0.1, 8, 0).pickup(4, 0.5, 4, 'health');
 const c = w.compile(20);
 assert(c.mesh.vertexCount() > 100 && c.solids.length >= 10 && c.pads.length === 1 && c.spawns.length === 1);
+assert(c.solids.some(s => s.x0 <= -18 && s.x1 >= 18 && s.y1 <= 0.05 && s.y0 < 0), 'missing solid y<=0 floor slab');
 """,
         ),
         ModuleSpec(
@@ -383,8 +386,9 @@ const world = window.FPS.Maps.buildMap('courtyard');
 const sp = world.spawns[0];
 const p = { id: 'me', x: sp.x, y: sp.y, z: sp.z, vx: 0, vy: 0, vz: 0, yaw: sp.yaw || 0, pitch: 0, onGround: true, crouch: false, alive: true, walkPhase: 0, speedFrac: 0 };
 const sx = p.x, sz = p.z;
-for (let i = 0; i < 15; i++) Ph.movePlayer(p, 0.033, { fwd: 1, right: 0, jump: i === 0, crouch: false }, world);
+for (let i = 0; i < 45; i++) Ph.movePlayer(p, 0.033, { fwd: 1, right: 0, jump: i === 0, crouch: false }, world);
 assert(Math.hypot(p.x - sx, p.z - sz) > 0.5, 'player failed to move');
+assert(p.y >= -0.05 && p.y < 10, 'player fell through floor! y=' + p.y);
 """,
         ),
         ModuleSpec(

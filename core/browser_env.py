@@ -93,9 +93,11 @@ class PlaywrightBrowserEnv(BrowserController):
                 "headless": self.headless,
                 "args": [
                     "--no-sandbox",
+                    "--disable-dev-shm-usage",
                     "--disable-gpu-sandbox",
                     "--use-gl=angle",
                     "--use-angle=swiftshader",
+                    "--enable-unsafe-swiftshader",
                     "--enable-webgl",
                     "--autoplay-policy=no-user-gesture-required",
                 ],

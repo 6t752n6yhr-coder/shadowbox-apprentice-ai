@@ -102,6 +102,7 @@ def grade_3d_fps(
                     "--disable-dev-shm-usage",
                     "--use-gl=angle",
                     "--use-angle=swiftshader",
+                    "--enable-unsafe-swiftshader",
                     "--enable-webgl",
                     "--autoplay-policy=no-user-gesture-required",
                 ],
