@@ -747,6 +747,9 @@ class LongHorizonOrchestrator:
         error_msg: str,
     ) -> tuple[bool, int, int, str, bool, str]:
         """Attempt a fast compact JSON search/replace repair around the failing line in one module."""
+        def _numbered(start_idx: int, end_idx: int) -> str:
+            return "\n".join(f"{k + 1:4d}: {lines[k]}" for k in range(start_idx, end_idx))
+
         lines = current_code.splitlines()
         excerpt = ""
         exact_hint = ""
@@ -759,10 +762,10 @@ class LongHorizonOrchestrator:
                 m_line = re.search(r":(\d+)", error_msg)
         if m_line:
             ln = max(0, min(len(lines) - 1, int(m_line.group(1)) - 1))
-            lo = max(0, ln - 22)
-            up = min(len(lines), ln + 24)
-            excerpt = f"// Lines {lo+1}-{up} of {module.path}:\n" + "\n".join(lines[lo:up])
-            exact_hint = f"\nEXACT FAILING LINE ({ln+1}): `{lines[ln]}`\nUse this exact line as your \"search\" value when patching it.\n"
+            lo = max(0, ln - 18)
+            up = min(len(lines), ln + 20)
+            excerpt = f"// Lines {lo+1}-{up} of {module.path}:\n" + _numbered(lo, up)
+            exact_hint = f"\nEXACT FAILING LINE ({ln+1}): `{lines[ln]}`\nFix the bug around line {ln+1} using exact 1-indexed line numbers.\n"
         if not excerpt or "AssertionError" in error_msg:
             # Find function(s) referenced in the assertion/error or required_exports (e.g. `rgb` -> `hexToRgb`)
             err_toks = set(re.findall(r"[A-Za-z_][A-Za-z0-9_]{2,}", error_msg))
@@ -779,24 +782,77 @@ class LongHorizonOrchestrator:
             if hit_idx is not None:
                 lo = max(0, hit_idx - 4)
                 up = min(len(lines), hit_idx + 28)
-                excerpt = f"// Matching function lines {lo+1}-{up} of {module.path}:\n" + "\n".join(lines[lo:up])
-                exact_hint = ""
+                excerpt = f"// Matching function lines {lo+1}-{up} of {module.path}:\n" + _numbered(lo, up)
+                exact_hint = f"\nFix the function starting near line {hit_idx+1} using 1-indexed line numbers.\n"
         if not excerpt or len(excerpt) < 300:
-            # Include head + tail if no exact line or matching function was found
-            head = "\n".join(lines[:45])
-            tail = "\n".join(lines[-55:]) if len(lines) > 45 else ""
+            # Include numbered head + tail if no exact line or matching function was found
+            head_n = min(45, len(lines))
+            head = _numbered(0, head_n)
+            tail = _numbered(max(head_n, len(lines) - 55), len(lines)) if len(lines) > head_n else ""
             excerpt = f"// Head of {module.path}:\n{head}\n\n// Tail of {module.path}:\n{tail}"
 
         high_ctx = int(os.environ.get("SHADOWBOX_UPSTREAM_CHARS", "3200")) >= 12000
-        if high_ctx and len(current_code) <= 12000:
-            excerpt = f"// Full file {module.path} ({len(lines)} lines):\n{current_code}"
-            exact_hint = ""
+        if high_ctx and not m_line and len(current_code) <= 12000:
+            excerpt = f"// Full numbered file {module.path} ({len(lines)} lines):\n" + _numbered(0, len(lines))
+
+        use_gbnf_line_patch = (
+            mode == "local"
+            and self.local_backend is not None
+            and getattr(self.local_backend, "server_url", None) is not None
+            and hasattr(self.local_backend, "complete_structured")
+        )
+        if use_gbnf_line_patch:
+            prompt = (
+                f"FILE: `{module.path}` ({module.purpose}, {len(lines)} total lines)\n"
+                f"REQUIRED EXPORTS: {', '.join(module.required_exports)}\n"
+                f"VERIFICATION ERROR:\n{error_msg[:1500]}\n{exact_hint}\n"
+                f"NUMBERED CODE EXCERPT (do NOT include line numbers in replacement_code!):\n{excerpt[:8000 if high_ctx else 3600]}\n\n"
+                "Replace ONLY the minimal 1-indexed inclusive line range [start_line, end_line] needed to fix the error.\n"
+                "- To delete a stray/duplicate line (like an extra `})();` or duplicate declaration), set replacement_code to \"\".\n"
+                "- Do NOT include the `  123: ` line number prefixes in replacement_code.\n"
+                "Output strict JSON with keys: start_line, end_line, replacement_code."
+            )
+            schema = {
+                "type": "object",
+                "properties": {
+                    "start_line": {"type": "integer"},
+                    "end_line": {"type": "integer"},
+                    "replacement_code": {"type": "string"},
+                },
+                "required": ["start_line", "end_line", "replacement_code"],
+            }
+            try:
+                ir = self.local_backend.complete_structured(
+                    messages=[
+                        {"role": "system", "content": "You are a precise code repair engineer. Output ONLY valid JSON matching the schema."},
+                        {"role": "user", "content": prompt},
+                    ],
+                    json_schema=schema,
+                    temperature=0.1,
+                    max_tokens=900 if high_ctx else 550,
+                )
+                obj = ir.parsed_json if isinstance(ir.parsed_json, dict) else None
+                ti, to, used_m = ir.tokens_in, ir.tokens_out, f"{ir.model_name}+{ir.adapter_name}"
+                if obj and "start_line" in obj and "end_line" in obj and "replacement_code" in obj:
+                    sl = int(obj["start_line"])
+                    el = int(obj["end_line"])
+                    rep_code = str(obj["replacement_code"])
+                    # Strip accidental line-number prefixes if the model echoed them
+                    rep_lines = [re.sub(r"^\s*\d+:\s?", "", ln) for ln in rep_code.splitlines()] if rep_code != "" else []
+                    if 1 <= sl <= el <= len(lines) and (el - sl) <= 65:
+                        new_lines = lines[: sl - 1] + rep_lines + lines[el:]
+                        target_file.write_text("\n".join(new_lines) + "\n", encoding="utf-8")
+                        return True, ti, to, used_m, True, ""
+                return True, ti, to, used_m, False, ""
+            except Exception as exc:
+                return False, 0, 0, "local-error", False, str(exc)
+
         prompt = (
             f"FILE: `{module.path}` ({module.purpose})\n"
             f"REQUIRED EXPORTS: {', '.join(module.required_exports)}\n"
             f"VERIFICATION ERROR:\n{error_msg[:1800 if high_ctx else 1200]}\n{exact_hint}\n"
             f"RELEVANT CODE EXCERPT:\n{excerpt[:12000 if high_ctx else 3400]}\n\n"
-            "Fix the bug with 1 to 3 minimal verbatim search/replace edits. Output ONLY strict JSON:\n"
+            "Fix the bug with 1 to 3 minimal verbatim search/replace edits (without line number prefixes). Output ONLY strict JSON:\n"
             '{"edits": [{"search": "<exact verbatim substring>", "replace": "<fixed code>"}]}'
         )
         ok, raw, ti, to, used_m, err = self._generate_text(
@@ -819,7 +875,20 @@ class LongHorizonOrchestrator:
                     obj = json.loads(cleaned[s : e + 1])
                 except Exception:
                     obj = None
-        if not obj or not isinstance(obj.get("edits"), list):
+        if not obj:
+            return True, ti, to, used_m, False, ""
+
+        # Also support line-range format if returned by non-GBNF teacher/fallback
+        if "start_line" in obj and "end_line" in obj and "replacement_code" in obj:
+            sl, el = int(obj["start_line"]), int(obj["end_line"])
+            rep_code = str(obj["replacement_code"])
+            rep_lines = [re.sub(r"^\s*\d+:\s?", "", ln) for ln in rep_code.splitlines()] if rep_code != "" else []
+            if 1 <= sl <= el <= len(lines) and (el - sl) <= 65:
+                new_lines = lines[: sl - 1] + rep_lines + lines[el:]
+                target_file.write_text("\n".join(new_lines) + "\n", encoding="utf-8")
+                return True, ti, to, used_m, True, ""
+
+        if not isinstance(obj.get("edits"), list):
             return True, ti, to, used_m, False, ""
 
         updated = current_code

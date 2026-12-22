@@ -173,7 +173,7 @@ def main() -> int:
             workspace_name="fps3d_local4b_160kb",
             use_memory=True,
             resume=not args.no_resume,
-            max_heal_attempts=3,
+            max_heal_attempts=5,
             max_modules_this_run=args.max_modules,
             max_wall_s=args.max_wall_s,
             integration_oracle=_oracle_fn("fps3d_local4b_160kb", artifacts_dir, browser_exe),
