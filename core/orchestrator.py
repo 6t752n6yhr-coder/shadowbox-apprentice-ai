@@ -13,6 +13,8 @@ active context via:
 
 from __future__ import annotations
 
+import base64
+import io
 import json
 import os
 import re
@@ -1422,20 +1424,55 @@ class LongHorizonOrchestrator:
         if passed_all and project.bundle_output and (workspace / "index.html").exists():
             bundle_path, bundle_bytes = bundle_web_project(workspace, project.bundle_output)
 
-        # Optional full-project integration oracle + surgical cross-module self-healing
+        # Optional full-project integration oracle + multimodal visual self-inspection + surgical cross-module self-healing
         integration_score: float | None = None
         integration_passed: bool | None = None
         integration_details: dict[str, Any] = {}
         if passed_all and integration_oracle is not None:
+            visual_only_heals = 0
             for heal_round in range(max_integration_heals + 1):
                 integration_details = integration_oracle(workspace)
                 integration_score = float(integration_details.get("score", 0.0))
                 integration_passed = bool(integration_details.get("passed", False))
                 peak_ram = max(peak_ram, self._measure_ram_mb())
-                if integration_passed or heal_round >= max_integration_heals:
-                    break
+
+                # Real multimodal visual self-inspection via Qwen3.5-4B + mmproj-F16 on the rendered proof screenshot
+                proof_shot = integration_details.get("proof_screenshot")
+                vis_res: dict[str, Any] | None = None
+                if mode == "local" and self.local_backend is not None and proof_shot and Path(str(proof_shot)).exists():
+                    vis_res = self._visual_self_inspect(
+                        project=project,
+                        proof_png=Path(str(proof_shot)),
+                        module_paths=[m.path for m in project.modules],
+                    )
+                    if vis_res is not None:
+                        integration_details["visual_inspection"] = vis_res
+                        self._emit(
+                            "visual_inspection",
+                            {
+                                "project_id": ws_id,
+                                "round": heal_round + 1,
+                                "visual_ok": bool(vis_res.get("visual_ok", True)),
+                                "defects": list(vis_res.get("visual_defects") or [])[:4],
+                                "suspect_module": str(vis_res.get("suspect_module") or ""),
+                            },
+                        )
 
                 checks = integration_details.get("checks", {})
+                if not isinstance(checks, dict):
+                    checks = {}
+                visual_failed = bool(vis_res and vis_res.get("ran") and vis_res.get("visual_ok") is False)
+                if visual_failed:
+                    checks = dict(checks)
+                    checks["visual_self_inspection"] = {"ok": False, **vis_res}
+
+                if integration_passed and (not visual_failed or visual_only_heals >= 2):
+                    break
+                if heal_round >= max_integration_heals:
+                    break
+                if integration_passed and visual_failed:
+                    visual_only_heals += 1
+
                 failed_checks = {k: v for k, v in checks.items() if isinstance(v, dict) and not v.get("ok")}
                 err_blob = json.dumps(failed_checks, ensure_ascii=False)
                 snippets = self._gather_integration_error_snippets(workspace, project.modules, failed_checks)
@@ -1568,6 +1605,105 @@ class LongHorizonOrchestrator:
         )
         return report
 
+    def _visual_self_inspect(
+        self,
+        project: ProjectSpec,
+        proof_png: Path,
+        module_paths: list[str],
+    ) -> dict[str, Any] | None:
+        """Send the rendered Playwright proof screenshot to local Qwen3.5-4B + mmproj-F16 for visual QA."""
+        if self.local_backend is None or not hasattr(self.local_backend, "complete_structured"):
+            return None
+        try:
+            raw_bytes = proof_png.read_bytes()
+            mime = "image/png"
+            try:
+                from PIL import Image  # type: ignore
+
+                img = Image.open(io.BytesIO(raw_bytes)).convert("RGB")
+                img.thumbnail((640, 360))
+                buf = io.BytesIO()
+                img.save(buf, format="JPEG", quality=82)
+                raw_bytes = buf.getvalue()
+                mime = "image/jpeg"
+            except Exception:
+                pass
+            data_uri = f"data:{mime};base64,{base64.b64encode(raw_bytes).decode('ascii')}"
+            mod_list = ", ".join(module_paths)
+            schema = {
+                "type": "object",
+                "properties": {
+                    "visual_ok": {"type": "boolean"},
+                    "sky_and_floor_upright": {"type": "boolean"},
+                    "arena_geometry_visible": {"type": "boolean"},
+                    "weapon_viewmodel_visible": {"type": "boolean"},
+                    "hud_readable": {"type": "boolean"},
+                    "visual_defects": {"type": "array", "items": {"type": "string"}},
+                    "suspect_module": {"type": "string"},
+                },
+                "required": [
+                    "visual_ok",
+                    "sky_and_floor_upright",
+                    "arena_geometry_visible",
+                    "weapon_viewmodel_visible",
+                    "hud_readable",
+                    "visual_defects",
+                    "suspect_module",
+                ],
+                "additionalProperties": False,
+            }
+            messages = [
+                {
+                    "role": "system",
+                    "content": (
+                        "You are the Shadowbox multimodal visual QA inspector. Inspect the rendered screenshot "
+                        "of the 3D application objectively. Flag visual_ok=false if the frame is blank/solid color, "
+                        "camera is upside down or stuck underneath the floor looking up at block undersides, "
+                        "3D arena walls/blocks are missing, 1st-person weapon viewmodel is missing, or HUD text is broken/clipped. "
+                        "Return ONLY valid JSON matching the schema."
+                    ),
+                },
+                {
+                    "role": "user",
+                    "content": [
+                        {
+                            "type": "text",
+                            "text": (
+                                f"Inspect this live rendered screenshot of `{project.title}` ({project.domain}).\n"
+                                f"Project modules: {mod_list}\n"
+                                "Check: (1) upright horizon/sky above floor, (2) 3D textured voxel arena blocks visible, "
+                                "(3) first-person weapon viewmodel visible at bottom-right, (4) clean HUD (HP/ammo/score/crosshair). "
+                                "If any defect exists, set visual_ok=false, list concrete defects, and pick the most likely suspect_module."
+                            ),
+                        },
+                        {"type": "image_url", "image_url": {"url": data_uri}},
+                    ],
+                },
+            ]
+            ir = self.local_backend.complete_structured(
+                messages=messages,
+                json_schema=schema,
+                temperature=0.1,
+                max_tokens=320,
+            )
+            parsed = ir.parsed_json if isinstance(ir.parsed_json, dict) else None
+            if not parsed:
+                return {"ran": False, "visual_ok": True, "skipped_reason": "unparseable vision response"}
+            return {
+                "ran": True,
+                "visual_ok": bool(parsed.get("visual_ok", True)),
+                "sky_and_floor_upright": bool(parsed.get("sky_and_floor_upright", True)),
+                "arena_geometry_visible": bool(parsed.get("arena_geometry_visible", True)),
+                "weapon_viewmodel_visible": bool(parsed.get("weapon_viewmodel_visible", True)),
+                "hud_readable": bool(parsed.get("hud_readable", True)),
+                "visual_defects": [str(x) for x in (parsed.get("visual_defects") or [])][:6],
+                "suspect_module": str(parsed.get("suspect_module") or ""),
+                "tokens_in": ir.tokens_in,
+                "tokens_out": ir.tokens_out,
+            }
+        except Exception as exc:
+            return {"ran": False, "visual_ok": True, "skipped_reason": str(exc)[:180]}
+
     @staticmethod
     def _pick_offending_module(err_blob: str, modules: list[ModuleSpec]) -> ModuleSpec | None:
         # 1. Direct filename mention in stack trace / console error
@@ -1609,6 +1745,13 @@ class LongHorizonOrchestrator:
         for k in ("console_errors", "page_errors"):
             for item in zre.get(k) or []:
                 err_texts.append(str(item))
+        vis_chk = failed_checks.get("visual_self_inspection") or {}
+        if isinstance(vis_chk, dict):
+            suspect = str(vis_chk.get("suspect_module") or "").strip()
+            if suspect:
+                err_texts.append(f"{suspect}:1")
+            for defect in vis_chk.get("visual_defects") or []:
+                err_texts.append(str(defect))
         err_tokens: list[str] = []
         stop = {"Failed", "execute", "TypeError", "ReferenceError", "Cannot", "read", "properties", "undefined", "null", "Overload", "resolution", "failed", "function", "WebGLRenderingContext"}
         for et in err_texts:
@@ -1617,8 +1760,8 @@ class LongHorizonOrchestrator:
                     err_tokens.append(tok)
 
         anchor_tokens = ["mat4LookAt", "drawViewmodel", "buildAtlas", "renderer.init", "uploadStatic", "startMatch", "__SHADOWBOX_FPS__", "togglePause", "fireWeapon", "localStorage"]
-        if "camera_movement_3d" in failed_checks and not err_tokens:
-            err_tokens = ["mat4LookAt", "drawViewmodel", "renderFrame"]
+        if ("camera_movement_3d" in failed_checks or "visual_self_inspection" in failed_checks) and not err_tokens:
+            err_tokens = ["mat4LookAt", "drawViewmodel", "renderFrame", "perspective"]
         js_modules = [m for m in reversed(modules) if m.path.endswith(".js")]
 
         blocks: list[str] = []

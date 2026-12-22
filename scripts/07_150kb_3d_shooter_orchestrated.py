@@ -93,6 +93,7 @@ def main() -> int:
             "module_start",
             "module_done",
             "module_retry",
+            "visual_inspection",
             "integration_heal",
             "integration_heal_result",
             "integration_heal_rollback",

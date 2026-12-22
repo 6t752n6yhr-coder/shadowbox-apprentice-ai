@@ -197,3 +197,85 @@ def test_orchestrator_self_heal_resume_bundle_and_distill(tmp_path: Path) -> Non
     assert skill_row is not None
     assert not (Path(skill_row["folder_path"]) / "templates").exists()
     assert (Path(skill_row["folder_path"]) / "SKILL.md").exists()
+
+
+def test_orchestrator_multimodal_visual_self_inspection(tmp_path: Path) -> None:
+    """Verify LongHorizonOrchestrator sends the proof screenshot as image_url and self-heals visual defects."""
+    import json
+
+    class _VisionBackend(_ScriptedLocalBackend):
+        def __init__(self) -> None:
+            super().__init__()
+            self.vision_calls = 0
+
+        def complete_structured(
+            self,
+            messages: list[dict[str, Any]],
+            json_schema: dict[str, Any],
+            temperature: float = 0.2,
+            max_tokens: int = 1600,
+        ) -> InferenceResponse:
+            user_content = messages[-1]["content"]
+            assert isinstance(user_content, list)
+            assert any(part.get("type") == "image_url" for part in user_content)
+            self.vision_calls += 1
+            if self.vision_calls == 1:
+                obj = {
+                    "visual_ok": False,
+                    "sky_and_floor_upright": False,
+                    "arena_geometry_visible": True,
+                    "weapon_viewmodel_visible": False,
+                    "hud_readable": True,
+                    "visual_defects": ["Weapon viewmodel missing in bottom-right corner"],
+                    "suspect_module": "src/engine.js",
+                }
+            else:
+                obj = {
+                    "visual_ok": True,
+                    "sky_and_floor_upright": True,
+                    "arena_geometry_visible": True,
+                    "weapon_viewmodel_visible": True,
+                    "hud_readable": True,
+                    "visual_defects": [],
+                    "suspect_module": "",
+                }
+            return InferenceResponse(raw_text=json.dumps(obj), parsed_json=obj, tokens_in=300, tokens_out=40)
+
+        def complete_text(self, messages: list[dict[str, Any]], temperature: float = 0.2, max_tokens: int = 3600) -> InferenceResponse:
+            prompt = messages[-1]["content"]
+            if "FULL-PROJECT PLAYWRIGHT ORACLE FAILED" in prompt:
+                patch = {
+                    "diagnosis": "Mark engine visual version updated after vision check",
+                    "edits": [{"path": "src/engine.js", "search": "version: '1.0.0'", "replace": "version: '1.0.1'"}],
+                }
+                return InferenceResponse(raw_text=json.dumps(patch), tokens_in=200, tokens_out=60)
+            return super().complete_text(messages, temperature=temperature, max_tokens=max_tokens)
+
+    db = MemoryDB(tmp_path / "ledger.db", skills_dir=tmp_path / "skills")
+    backend = _VisionBackend()
+    orch = LongHorizonOrchestrator(db=db, workspaces_root=tmp_path / "ws", local_backend=backend)
+    proj = _sample_project()
+    proof = tmp_path / "proof.png"
+    # Tiny valid 1x1 PNG
+    import base64
+
+    proof.write_bytes(
+        base64.b64decode(
+            "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+X2d8AAAAASUVORK5CYII="
+        )
+    )
+
+    def _fake_oracle(ws: Path) -> dict[str, Any]:
+        return {
+            "score": 1.0,
+            "passed": True,
+            "proof_screenshot": str(proof),
+            "checks": {"zero_runtime_errors": {"ok": True}},
+        }
+
+    rep = orch.run_project(proj, mode="local", integration_oracle=_fake_oracle, max_integration_heals=2)
+    assert rep.passed_all_modules
+    assert backend.vision_calls == 2
+    assert rep.integration_details["visual_inspection"]["visual_ok"] is True
+    assert "version: '1.0.1'" in (tmp_path / "ws" / "unit_test_proj" / "src/engine.js").read_text(encoding="utf-8")
+
