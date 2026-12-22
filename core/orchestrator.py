@@ -1231,6 +1231,15 @@ class LongHorizonOrchestrator:
                     )
                     break
                 if prev_code and last_err and len(prev_code.encode("utf-8")) >= int(mod.min_bytes * 0.45):
+                    spliced = self._detect_truncation_splice(mod, prev_code, last_err)
+                    if spliced is not None:
+                        prev_code = spliced
+                        target_file.write_text(spliced, encoding="utf-8")
+                        last_err = (
+                            f"Syntax error in {mod.path}: SyntaxError: Unexpected end of input "
+                            "(draft was truncated mid-function; continue writing from the exact cut point, "
+                            "then add remaining functions, the export block, and close the IIFE)."
+                        )
                     err_low = last_err.lower()
                     css_extra_close = (
                         Path(mod.path).suffix.lower() == ".css"
@@ -1623,6 +1632,38 @@ class LongHorizonOrchestrator:
             },
         )
         return report
+
+    @staticmethod
+    def _detect_truncation_splice(module: ModuleSpec, code: str, error_msg: str) -> str | None:
+        """Return the clean prefix of a JS draft truncated mid-function with a glued-on column-0 tail.
+
+        Pattern (common when a 4B model hits max_tokens and a later repair appends exports):
+            ...indented function body...
+            return out;              <- truncation point (function never closed)
+          window.FPS.X.a = a;        <- column-0 tail glued on
+          })();                      <- SyntaxError reported here (last lines)
+        """
+        if Path(module.path).suffix.lower() != ".js" or "SyntaxError" not in error_msg:
+            return None
+        lines = code.rstrip().splitlines()
+        if len(lines) < 30:
+            return None
+        m_ln = re.search(rf"{re.escape(Path(module.path).name)}:(\d+)", error_msg)
+        if not m_ln or int(m_ln.group(1)) < len(lines) - 6:
+            return None
+        k = len(lines)
+        while k > 0 and lines[k - 1].strip() and not lines[k - 1][0].isspace():
+            k -= 1
+        tail_len = len(lines) - k
+        if tail_len < 1 or tail_len > 40 or k < 20:
+            return None
+        if not lines[k - 1][:1].isspace():
+            return None
+        prefix = "\n".join(lines[:k])
+        depth = prefix.count("{") - prefix.count("}")
+        if depth < 2:
+            return None
+        return prefix + "\n"
 
     def _visual_self_inspect(
         self,
