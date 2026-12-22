@@ -1233,9 +1233,14 @@ class LongHorizonOrchestrator:
                         )
                         and not css_extra_close
                     )
-                    if needs_tail or css_midfile_brace or (
-                        len(prev_code.encode("utf-8")) >= int(mod.min_bytes * 0.70)
-                        and not css_extra_close
+                    # On the final attempt of a multi-attempt heal, fall back to a clean full rewrite
+                    # so structurally corrupted drafts (e.g. duplicate tails) never loop forever on surgical patches.
+                    allow_surgical = (max_heal_attempts < 3) or (attempt < max_heal_attempts)
+                    if allow_surgical and (
+                        needs_tail or css_midfile_brace or (
+                            len(prev_code.encode("utf-8")) >= int(mod.min_bytes * 0.70)
+                            and not css_extra_close
+                        )
                     ):
                         used_surgical = True
                         if needs_tail:
@@ -1297,17 +1302,18 @@ class LongHorizonOrchestrator:
                             {"project_id": ws_id, "path": mod.path, "attempt": attempt, "error": f"Surgical patch did not match verbatim; preserving {len(prev_code.encode('utf-8'))}B draft."},
                         )
                         continue
-                    if mode == "local" and (time.monotonic() - t0) > 280.0:
+                    if mode == "local" and max_wall_s is not None and (time.monotonic() - t0) > retry_limit_s:
                         aborted_reason = f"Saved draft for {mod.path}; resume next call."
                         break
 
+                fresh_rewrite = (not used_surgical) and bool(prev_code) and (max_heal_attempts >= 3) and (attempt == max_heal_attempts)
                 user_prompt = self._build_module_prompt(
                     project=project,
                     module=mod,
                     workspace=workspace,
                     use_memory=use_memory,
                     previous_error=last_err,
-                    previous_code_excerpt=prev_code,
+                    previous_code_excerpt="" if fresh_rewrite else prev_code,
                 )
                 eff_max_tokens = mod.max_tokens
                 if mode == "local" and os.environ.get("SHADOWBOX_LOCAL_MAX_TOKENS"):
