@@ -762,7 +762,20 @@ class LongHorizonOrchestrator:
                 m_line = re.search(rf"{re.escape(m_any.group(1))}:(\d+)", error_msg)
             elif not m_any:
                 m_line = re.search(r":(\d+)", error_msg)
-        if m_line:
+        m_redecl = re.search(r"Identifier '([A-Za-z_$][A-Za-z0-9_$]*)' has already been declared", error_msg)
+        if m_redecl:
+            ident = m_redecl.group(1)
+            for i_ln, txt in enumerate(lines):
+                if re.search(rf"\b(?:const|let|var|function|class)\s+{re.escape(ident)}\b", txt):
+                    lo = max(0, i_ln - 8)
+                    up = min(len(lines), i_ln + 18)
+                    excerpt = f"// Lines {lo+1}-{up} of {module.path}:\n" + _numbered(lo, up)
+                    exact_hint = (
+                        f"\nDUPLICATE TOP-LEVEL IDENTIFIER `{ident}` AT LINE {i_ln+1}: `{lines[i_ln]}`\n"
+                        f"Either wrap/scope it inside `(function(){{ ... }})();`, reuse `window.FPS.*`, or rename/remove the duplicate `const`/`let` declaration.\n"
+                    )
+                    break
+        if not excerpt and m_line:
             ln = max(0, min(len(lines) - 1, int(m_line.group(1)) - 1))
             lo = max(0, ln - 18)
             up = min(len(lines), ln + 20)

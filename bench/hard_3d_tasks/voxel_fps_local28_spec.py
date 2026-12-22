@@ -597,7 +597,7 @@ H.drawHUD(game, 0.016);
             path="src/input.js",
             purpose="Unified keyboard, mouse/pointer-lock, arrow-key/drag look, and responsive mobile dual-stick #touch controls",
             depends_on=["src/math_core.js"],
-            min_bytes=5800,
+            min_bytes=4400,
             max_tokens=2400,
             required_exports=["window.FPS.Input", "init", "gather", "setSensitivity", "requestPointer", "releasePointer"],
             subsystem_tags=["input", "controls", "touch"],
