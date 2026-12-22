@@ -786,6 +786,12 @@ class LongHorizonOrchestrator:
                 up = min(len(lines), hit_idx + 28)
                 excerpt = f"// Matching function lines {lo+1}-{up} of {module.path}:\n" + _numbered(lo, up)
                 exact_hint = f"\nFix the function starting near line {hit_idx+1} using 1-indexed line numbers.\n"
+        if any(k in error_msg for k in ("is not a function", "is not a constructor", "typeof ", "Cannot read properties of undefined")):
+            tail_start = max(0, len(lines) - 45)
+            tail_block = f"// Export block tail lines {tail_start+1}-{len(lines)} of {module.path}:\n" + _numbered(tail_start, len(lines))
+            if f"{len(lines):4d}:" not in excerpt:
+                excerpt = (excerpt + "\n\n" + tail_block).strip()
+                exact_hint += f"\nCheck the module export block (lines {tail_start+1}-{len(lines)}) and ensure all required symbols are attached to window.FPS.*\n"
         if not excerpt or len(excerpt) < 300:
             # Include numbered head + tail if no exact line or matching function was found
             head_n = min(45, len(lines))
