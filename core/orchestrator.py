@@ -808,6 +808,7 @@ class LongHorizonOrchestrator:
                 f"VERIFICATION ERROR:\n{error_msg[:1500]}\n{exact_hint}\n"
                 f"NUMBERED CODE EXCERPT (do NOT include line numbers in replacement_code!):\n{excerpt[:8000 if high_ctx else 3600]}\n\n"
                 "Replace ONLY the minimal 1-indexed inclusive line range [start_line, end_line] needed to fix the error.\n"
+                "- If adjacent lines in the excerpt have the exact same syntax typo, fix ALL of them in one [start_line, end_line] replacement.\n"
                 "- To delete a stray/duplicate line (like an extra `})();` or duplicate declaration), set replacement_code to \"\".\n"
                 "- Do NOT include the `  123: ` line number prefixes in replacement_code.\n"
                 "Output strict JSON with keys: start_line, end_line, replacement_code."
@@ -1193,9 +1194,9 @@ class LongHorizonOrchestrator:
 
                 # Fast targeted repair paths when a substantial draft already exists (saves ~4-5 min on local CPU!)
                 used_surgical = False
-                m_err_file = re.search(r"([A-Za-z0-9_/-]+\.js):\d+", last_err)
+                m_err_file = re.search(r"([A-Za-z0-9_.-]+\.js):\d+", last_err)
                 err_fname = Path(m_err_file.group(1)).name if m_err_file else ""
-                dep_names = {Path(d).name for d in mod.depends_on}
+                dep_names = {Path(pm.path).name for pm in project.modules[: max(0, idx - 1)] if pm.path.endswith(".js")}
                 upstream_blame = (
                     bool(err_fname)
                     and err_fname != Path(mod.path).name
